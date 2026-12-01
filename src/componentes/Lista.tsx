@@ -25,6 +25,7 @@ export interface ItemLista {
   monto: number;
   moneda: Moneda;
   detalleMonto?: string;
+  detalleAlerta?: boolean;
 }
 
 interface PropsLista {
@@ -86,6 +87,7 @@ export function Lista({ titulo, formulario, items, textoVacio, iconoVacio, cabec
                       subtitulo={`${fechaCorta(item.fecha)} · ${item.subtitulo}`}
                       monto={formatoMoneda(item.monto, item.moneda)}
                       detalleMonto={item.detalleMonto}
+                      detalleAlerta={item.detalleAlerta}
                       onPress={() => router.push({ pathname: formulario, params: { id: item.id } })}
                     />
                   </View>

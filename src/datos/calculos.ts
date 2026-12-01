@@ -1,5 +1,5 @@
 // Cálculos del resumen y del presupuesto por etapa, con las mismas fórmulas que el Excel.
-import type { BaseDatos, Etapa, Gasto, MaterialLista, Moneda, TipoCambio } from './tipos';
+import type { BaseDatos, Etapa, Fichaje, Gasto, HoraTrabajo, MaterialLista, Moneda, Persona, TipoCambio } from './tipos';
 
 interface MontoConMoneda {
   monto: number;
@@ -235,5 +235,60 @@ export function calcularResumen(datos: BaseDatos): Resumen {
     presupuestoUSD,
     materialesUSD,
     fraccionEjecutada: materialesUSD === null || presupuestoUSD === 0 ? null : materialesUSD / presupuestoUSD,
+  };
+}
+
+// --- Horas de trabajo ---
+
+// Milisegundos de descanso de un fichaje (el descanso en curso cuenta hasta `ahora`).
+export function msDescanso(f: Fichaje, ahora: number = Date.now()): number {
+  return f.descansos.reduce((s, d) => s + ((d.fin ? new Date(d.fin).getTime() : ahora) - new Date(d.inicio).getTime()), 0);
+}
+
+// Milisegundos trabajados: de la entrada a la salida (o a `ahora`) menos los descansos.
+export function msTrabajados(f: Fichaje, ahora: number = Date.now()): number {
+  const fin = f.fin ? new Date(f.fin).getTime() : ahora;
+  return Math.max(0, fin - new Date(f.inicio).getTime() - msDescanso(f, ahora));
+}
+
+export function enDescanso(f: Fichaje): boolean {
+  return f.fin === null && f.descansos.some((d) => d.fin === null);
+}
+
+export const esChanga = (h: HoraTrabajo) => h.tipo === 'Changa / contratado';
+
+// Changas sin pagar de una persona, con el total por moneda (no se mezclan monedas).
+export interface DeudaPersona {
+  persona: Persona;
+  jornadas: HoraTrabajo[];
+  porMoneda: MontoConMoneda[];
+}
+
+export function calcularPorPagar(horas: HoraTrabajo[]): DeudaPersona[] {
+  const deudas = new Map<Persona, DeudaPersona>();
+  for (const h of horas) {
+    if (!esChanga(h) || h.pagado || h.costo === 0) continue;
+    const deuda = deudas.get(h.persona) ?? { persona: h.persona, jornadas: [], porMoneda: [] };
+    deuda.jornadas.push(h);
+    const total = deuda.porMoneda.find((m) => m.moneda === h.moneda);
+    if (total) total.monto += h.costo;
+    else deuda.porMoneda.push({ monto: h.costo, moneda: h.moneda });
+    deudas.set(h.persona, deuda);
+  }
+  return [...deudas.values()];
+}
+
+export interface TrabajoEtapa {
+  jornadas: number;
+  horas: number;
+  costo: Total; // changas, en ARS
+}
+
+export function calcularTrabajoEtapa(datos: BaseDatos, etapaId: string): TrabajoEtapa {
+  const delaEtapa = datos.horas_trabajo.filter((h) => h.etapa_id === etapaId);
+  return {
+    jornadas: delaEtapa.length,
+    horas: delaEtapa.reduce((s, h) => s + h.horas, 0),
+    costo: sumarARS(delaEtapa.filter(esChanga).map((h) => ({ monto: h.costo, moneda: h.moneda })), datos.tipos_cambio),
   };
 }

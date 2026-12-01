@@ -15,10 +15,12 @@ interface PropsFila {
   subtitulo: string;
   monto: string;
   detalleMonto?: string;
+  // Resalta el detalle (ej. "Por pagar")
+  detalleAlerta?: boolean;
   onPress: () => void;
 }
 
-export function FilaRegistro({ icono, titulo, subtitulo, monto, detalleMonto, onPress }: PropsFila) {
+export function FilaRegistro({ icono, titulo, subtitulo, monto, detalleMonto, detalleAlerta, onPress }: PropsFila) {
   return (
     <Tactil onPress={onPress} estilo={{ flexDirection: 'row', alignItems: 'center', gap: espacio(3), paddingVertical: espacio(3) }}>
       <View
@@ -43,7 +45,9 @@ export function FilaRegistro({ icono, titulo, subtitulo, monto, detalleMonto, on
       </View>
       <View style={{ alignItems: 'flex-end' }}>
         <Text style={texto.monto}>{monto}</Text>
-        {detalleMonto && <Text style={[texto.secundario, { fontSize: 12 }]}>{detalleMonto}</Text>}
+        {detalleMonto && (
+          <Text style={[texto.secundario, { fontSize: 12 }, detalleAlerta ? { color: colores.advertencia, fontWeight: '600' } : null]}>{detalleMonto}</Text>
+        )}
       </View>
     </Tactil>
   );

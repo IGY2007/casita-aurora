@@ -49,6 +49,10 @@ export default function FormularioEtapa() {
         ...d,
         etapas: d.etapas.filter((e) => e.id !== existente.id),
         materiales: d.materiales.filter((m) => m.etapa_id !== existente.id),
+        tareas: d.tareas.filter((t) => t.etapa_id !== existente.id),
+        etapa_actual_id: d.etapa_actual_id === existente.id ? null : d.etapa_actual_id,
+        // Las jornadas se conservan, pero quedan sin etapa.
+        horas_trabajo: d.horas_trabajo.map((h) => (h.etapa_id === existente.id ? { ...h, etapa_id: null } : h)),
       }),
       `Eliminar etapa: ${existente.nombre}`,
       'Etapa eliminada',
@@ -65,7 +69,7 @@ export default function FormularioEtapa() {
         {existente && (
           <Text style={[texto.secundario, { fontSize: 13 }]}>
             {cantidadMateriales > 0
-              ? `Si la eliminás se borran también sus ${cantidadMateriales} materiales. Los gastos ya cargados no se borran.`
+              ? `Si la eliminás se borran también sus ${cantidadMateriales} materiales y sus tareas. Los gastos y las horas ya cargados no se borran.`
               : 'No tiene materiales cargados.'}
           </Text>
         )}

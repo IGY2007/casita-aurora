@@ -27,7 +27,9 @@ export default function FormularioGasto() {
   const categorias = [...new Set([...(datos?.etapas ?? []).map((e) => e.nombre), CATEGORIA_OTROS, ...(existente ? [existente.categoria] : [])])];
 
   const [fecha, setFecha] = useState(existente?.fecha ?? hoyISO());
-  const [categoria, setCategoria] = useState<string | null>(existente?.categoria ?? etapaDeLista?.nombre ?? null);
+  // Un gasto nuevo va por defecto a la etapa en la que se está trabajando.
+  const etapaActual = datos?.etapas.find((e) => e.id === datos.etapa_actual_id);
+  const [categoria, setCategoria] = useState<string | null>(existente?.categoria ?? etapaDeLista?.nombre ?? etapaActual?.nombre ?? null);
   const [material, setMaterial] = useState(existente?.material ?? desdeLista?.nombre ?? '');
   const [descripcion, setDescripcion] = useState(existente?.descripcion ?? desdeLista?.grupo ?? '');
   const [cantidad, setCantidad] = useState(numeroATexto(existente?.cantidad ?? desdeLista?.cantidad ?? null));

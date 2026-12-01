@@ -111,6 +111,11 @@ export function DatosProvider({ children }: { children: ReactNode }) {
         for (let intento = 0; ; intento++) {
           const actual = await leerDatos(config);
           const nuevos = mutar(actual.datos);
+          // Si `mutar` no cambió nada (ej. otro celular ya lo hizo), no hace falta un commit.
+          if (nuevos === actual.datos) {
+            aplicarDatos(nuevos);
+            return;
+          }
           try {
             await escribirDatos(config, nuevos, actual.sha, mensaje);
             aplicarDatos(nuevos);

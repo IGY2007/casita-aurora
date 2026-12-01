@@ -5,6 +5,7 @@ import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useCotizacionDiaria } from '@/componentes/useCotizacionDiaria';
 import { colores } from '@/tema';
 
 type Icono = ComponentProps<typeof Ionicons>['name'];
@@ -19,6 +20,7 @@ function icono(activo: Icono, inactivo: Icono) {
 
 export default function LayoutTabs() {
   const margenes = useSafeAreaInsets();
+  useCotizacionDiaria();
   // 56 px para ícono + texto; abajo se suma el margen del iPhone (barra de inicio).
   const margenInferior = Math.max(8, margenes.bottom);
   return (

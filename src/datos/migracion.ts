@@ -1,6 +1,6 @@
-// Lleva cualquier versión de datos.json (o de la copia local) al formato actual (v3).
+// Lleva cualquier versión de datos.json (o de la copia local) al formato actual (v4).
 import { nuevoId } from './formato';
-import type { BaseDatos, BaseDatosV1, MaterialLista } from './tipos';
+import type { BaseDatos, BaseDatosV1, Fichaje, HoraTrabajo, MaterialLista } from './tipos';
 
 // v2 guardaba el precio estimado siempre en USD (precio_unitario_usd); v3 guarda precio + moneda.
 type MaterialGuardado = Partial<MaterialLista> & { precio_unitario_usd?: number | null };
@@ -14,36 +14,47 @@ function normalizarMaterial(m: MaterialGuardado): MaterialLista {
   };
 }
 
+// v3 no tenía etapa, modalidad ni estado de pago: las jornadas viejas se anotaban con lo ya pagado.
+function normalizarHora(h: Partial<HoraTrabajo>): HoraTrabajo {
+  return {
+    ...(h as HoraTrabajo),
+    etapa_id: h.etapa_id ?? null,
+    modalidad: h.modalidad ?? 'Por horas',
+    pagado: h.pagado ?? true,
+  };
+}
+
+function normalizarFichaje(f: Partial<Fichaje>): Fichaje {
+  return { ...(f as Fichaje), descansos: f.descansos ?? [] };
+}
+
 export function normalizarDatos(crudo: unknown): BaseDatos {
   const d = crudo as Partial<BaseDatos> | BaseDatosV1;
 
-  if (d.version === 1) {
-    const v1 = d as BaseDatosV1;
-    // v1 tenía categorías con presupuesto fijo; pasan a ser etapas sin materiales.
-    return {
-      version: 3,
-      etapas: v1.presupuesto_categorias.filter((c) => !c.es_imprevistos).map((c) => ({ id: nuevoId(), nombre: c.nombre, notas: null })),
-      materiales: [],
-      imprevistos_porcentaje: 10,
-      gastos: v1.gastos,
-      horas_trabajo: v1.horas_trabajo,
-      transferencias: v1.transferencias,
-      tipos_cambio: v1.tipos_cambio,
-      fichajes: [],
-    };
-  }
+  // v1 tenía categorías con presupuesto fijo; pasan a ser etapas sin materiales.
+  const v1 = d.version === 1 ? (d as BaseDatosV1) : null;
+  const v = (v1 ? {} : d) as Omit<Partial<BaseDatos>, 'materiales' | 'horas_trabajo' | 'fichajes'> & {
+    materiales?: MaterialGuardado[];
+    horas_trabajo?: Partial<HoraTrabajo>[];
+    fichajes?: Partial<Fichaje>[];
+  };
 
-  const v2 = d as Omit<Partial<BaseDatos>, 'materiales'> & { materiales?: MaterialGuardado[] };
-  // Campos faltantes (archivo editado a mano o versión intermedia) toman valores vacíos.
+  // Campos faltantes (archivo editado a mano o versión anterior) toman valores por defecto.
   return {
-    version: 3,
-    etapas: v2.etapas ?? [],
-    materiales: (v2.materiales ?? []).map(normalizarMaterial),
-    imprevistos_porcentaje: v2.imprevistos_porcentaje ?? 10,
-    gastos: v2.gastos ?? [],
-    horas_trabajo: v2.horas_trabajo ?? [],
-    transferencias: v2.transferencias ?? [],
-    tipos_cambio: v2.tipos_cambio ?? [],
-    fichajes: v2.fichajes ?? [],
+    version: 4,
+    etapas: v1
+      ? v1.presupuesto_categorias.filter((c) => !c.es_imprevistos).map((c) => ({ id: nuevoId(), nombre: c.nombre, notas: null }))
+      : (v.etapas ?? []),
+    etapa_actual_id: v.etapa_actual_id ?? null,
+    materiales: (v.materiales ?? []).map(normalizarMaterial),
+    tareas: v.tareas ?? [],
+    imprevistos_porcentaje: v.imprevistos_porcentaje ?? 10,
+    gastos: v1?.gastos ?? v.gastos ?? [],
+    horas_trabajo: (v1?.horas_trabajo ?? v.horas_trabajo ?? []).map(normalizarHora),
+    transferencias: v1?.transferencias ?? v.transferencias ?? [],
+    tipos_cambio: v1?.tipos_cambio ?? v.tipos_cambio ?? [],
+    cotizacion: v.cotizacion ?? { automatica: true, dolar: 'blue' },
+    jornal: v.jornal ?? { monto: 50, moneda: 'USD' },
+    fichajes: (v.fichajes ?? []).map(normalizarFichaje),
   };
 }

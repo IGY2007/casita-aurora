@@ -10,6 +10,8 @@ import { Encabezado } from '@/componentes/Encabezado';
 import { Tarjeta } from '@/componentes/Tarjeta';
 import { calcularResumen, usdAARS, type Total } from '@/datos/calculos';
 import { useDatos } from '@/datos/DatosProvider';
+import { fraseDelDia } from '@/datos/frases';
+import { NOMBRES_CASA_DOLAR } from '@/datos/tipos';
 import { fechaCorta, formatoMoneda, numeroATexto } from '@/datos/formato';
 import { colores, espacio, radios, texto } from '@/tema';
 
@@ -63,6 +65,11 @@ export default function PantallaResumen() {
         </View>
       )}
 
+      <Tarjeta estilo={{ flexDirection: 'row', gap: espacio(3), backgroundColor: colores.acentoSuave }}>
+        <Ionicons name="sparkles-outline" size={20} color={colores.acento} />
+        <Text style={[texto.cuerpo, { flex: 1, fontSize: 15, lineHeight: 21, fontStyle: 'italic' }]}>{fraseDelDia()}</Text>
+      </Tarjeta>
+
       {/* Tarjeta principal: gasto total y avance del presupuesto */}
       <View style={{ backgroundColor: colores.texto, borderRadius: radios.tarjeta, padding: espacio(5), gap: espacio(3) }}>
         <Text style={[texto.etiqueta, { color: '#A8A8A8' }]}>Gasto total de obra</Text>
@@ -108,7 +115,20 @@ export default function PantallaResumen() {
         />
       </View>
 
-      <Tarjeta retraso={320} estilo={{ gap: espacio(3) }}>
+      <Tactil onPress={() => router.push('/resumen-obra')}>
+        <Tarjeta retraso={300} estilo={{ flexDirection: 'row', alignItems: 'center', gap: espacio(3) }}>
+          <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: colores.acentoSuave, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="stats-chart" size={20} color={colores.acento} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={texto.subtitulo}>Resumen de obra</Text>
+            <Text style={texto.secundario}>Estadísticas de todo y exportar a PDF o Excel</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colores.textoTenue} />
+        </Tarjeta>
+      </Tactil>
+
+      <Tarjeta retraso={340} estilo={{ gap: espacio(3) }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={texto.subtitulo}>Tipos de cambio</Text>
           <Ionicons name="swap-horizontal" size={20} color={colores.textoSecundario} />
@@ -121,7 +141,10 @@ export default function PantallaResumen() {
             </Text>
           </View>
         ))}
-        <BotonTactil titulo="Actualizar" icono="create-outline" variante="secundario" onPress={() => router.push('/tipos-cambio')} />
+        <Text style={[texto.secundario, { fontSize: 13 }]}>
+          {datos.cotizacion.automatica ? `Se actualiza sola cada día · dólar ${NOMBRES_CASA_DOLAR[datos.cotizacion.dolar]}` : 'Cargados a mano'}
+        </Text>
+        <BotonTactil titulo="Cambiar" icono="create-outline" variante="secundario" onPress={() => router.push('/tipos-cambio')} />
       </Tarjeta>
 
       {hayIncompletos && (

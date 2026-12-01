@@ -13,6 +13,12 @@ export type Persona = (typeof PERSONAS)[number];
 export const TIPOS_HORA = ['Propio (sin costo)', 'Changa / contratado'] as const;
 export type TipoHora = (typeof TIPOS_HORA)[number];
 
+// Cómo se cobra una changa: por horas (costo a mano) o por jornal (día completo / medio día).
+export const MODALIDADES_HORA = ['Por horas', 'Día completo', 'Medio día'] as const;
+export type ModalidadHora = (typeof MODALIDADES_HORA)[number];
+
+export const ESTADOS_PAGO = ['Pendiente', 'Pagado'] as const;
+
 export const DESTINATARIOS = ['Papá', 'Mamá', 'Ambos', 'Otro'] as const;
 export type Destinatario = (typeof DESTINATARIOS)[number];
 
@@ -59,12 +65,27 @@ export interface MaterialLista {
   gasto_id: string | null;
 }
 
+// Tarea del checklist de una etapa. El orden del arreglo es el orden de la lista.
+export interface Tarea {
+  id: string;
+  etapa_id: string;
+  texto: string;
+  hecha: boolean;
+}
+
+// Pausa dentro de una jornada fichada; no cuenta como horas trabajadas.
+export interface Descanso {
+  inicio: string; // fecha y hora ISO
+  fin: string | null; // null mientras dura
+}
+
 // Jornada fichada (punch in / punch out) todavía no registrada en horas_trabajo.
 export interface Fichaje {
   id: string;
   persona: Persona;
   inicio: string; // fecha y hora ISO
   fin: string | null;
+  descansos: Descanso[];
 }
 
 export interface Gasto {
@@ -87,12 +108,15 @@ export interface HoraTrabajo {
   id: string;
   fecha: string;
   persona: Persona;
+  etapa_id: string | null; // etapa de obra en la que se trabajó
   tarea: string | null;
   tipo: TipoHora;
+  modalidad: ModalidadHora;
   horas: number;
   tarifa_hora: number | null;
   costo: number;
   moneda: Moneda;
+  pagado: boolean; // solo tiene sentido en changas
   observaciones: string | null;
 }
 
@@ -116,18 +140,38 @@ export interface TipoCambio {
   actualizado: string | null;
 }
 
+// Dólar de referencia para la cotización automática (nombres de dolarapi.com).
+export const CASAS_DOLAR = ['blue', 'oficial', 'bolsa'] as const;
+export type CasaDolar = (typeof CASAS_DOLAR)[number];
+export const NOMBRES_CASA_DOLAR: Record<CasaDolar, string> = { blue: 'Blue', oficial: 'Oficial', bolsa: 'MEP' };
+
+export interface ConfigCotizacion {
+  automatica: boolean; // actualizar los tipos de cambio una vez por día al abrir la app
+  dolar: CasaDolar;
+}
+
+// Precio del jornal (día completo); el medio día es la mitad.
+export interface Jornal {
+  monto: number;
+  moneda: Moneda;
+}
+
 // Categoría para gastos que no corresponden a ninguna etapa.
 export const CATEGORIA_OTROS = 'Otros';
 
 export interface BaseDatos {
-  version: 3;
+  version: 4;
   etapas: Etapa[];
+  etapa_actual_id: string | null; // etapa en la que se está trabajando ahora
   materiales: MaterialLista[];
+  tareas: Tarea[];
   imprevistos_porcentaje: number;
   gastos: Gasto[];
   horas_trabajo: HoraTrabajo[];
   transferencias: Transferencia[];
   tipos_cambio: TipoCambio[];
+  cotizacion: ConfigCotizacion;
+  jornal: Jornal;
   fichajes: Fichaje[];
 }
 
@@ -136,7 +180,7 @@ export interface BaseDatosV1 {
   version: 1;
   presupuesto_categorias: { nombre: string; presupuesto_usd: number; es_imprevistos: boolean }[];
   gastos: Gasto[];
-  horas_trabajo: HoraTrabajo[];
+  horas_trabajo: Partial<HoraTrabajo>[];
   transferencias: Transferencia[];
   tipos_cambio: TipoCambio[];
 }

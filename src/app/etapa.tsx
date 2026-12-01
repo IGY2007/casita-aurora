@@ -1,4 +1,5 @@
-// Detalle de una etapa (/etapa?id=...): materiales agrupados, casillero de comprado, otros gastos y totales.
+// Detalle de una etapa (/etapa?id=...): etapa actual, checklist de tareas, trabajo hecho, materiales agrupados
+// con casillero de comprado, otros gastos y totales.
 // Lo comprado y vinculado a un gasto cuenta lo pagado realmente; lo pendiente, el precio estimado.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -8,14 +9,14 @@ import { ScrollView, Text, View } from 'react-native';
 import { useAviso } from '@/componentes/Aviso';
 import { BarraProgreso } from '@/componentes/BarraProgreso';
 import { BotonFlotante } from '@/componentes/BotonFlotante';
-import { Tactil } from '@/componentes/BotonTactil';
+import { BotonTactil, Tactil } from '@/componentes/BotonTactil';
 import { Casilla } from '@/componentes/Casilla';
 import { Dialogo } from '@/componentes/Dialogo';
 import { Tarjeta } from '@/componentes/Tarjeta';
-import { aUSD, calcularLista, totalMaterial, totalMaterialUSD, type ValorMaterial } from '@/datos/calculos';
+import { aUSD, calcularLista, calcularTrabajoEtapa, totalMaterial, totalMaterialUSD, type ValorMaterial } from '@/datos/calculos';
 import { useDatos } from '@/datos/DatosProvider';
 import { fechaCorta, formatoMoneda, numeroATexto } from '@/datos/formato';
-import type { Gasto, MaterialLista, Moneda, TipoCambio } from '@/datos/tipos';
+import type { Etapa, Gasto, MaterialLista, Moneda, Tarea, TipoCambio } from '@/datos/tipos';
 import { colores, espacio, radios, texto } from '@/tema';
 
 function detalleCantidad(m: MaterialLista): string {
@@ -130,6 +131,17 @@ function Encabezado({ titulo, subtitulo }: { titulo: string; subtitulo?: string 
   );
 }
 
+function FilaTarea({ t, onMarcar }: { t: Tarea; onMarcar: () => void }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: espacio(3), paddingVertical: espacio(3) }}>
+      <Casilla marcada={t.hecha} onPress={onMarcar} etiqueta={`Hecha: ${t.texto}`} />
+      <Tactil onPress={() => router.push({ pathname: '/tarea', params: { id: t.id } })} estiloContenedor={{ flex: 1 }}>
+        <Text style={[texto.cuerpo, t.hecha ? { color: colores.textoTenue, textDecorationLine: 'line-through' } : null]}>{t.texto}</Text>
+      </Tactil>
+    </View>
+  );
+}
+
 function Grupo({ titulo, subtitulo, valores, retraso, tipos, onMarcar }: {
   titulo: string | null;
   subtitulo?: string;
@@ -157,6 +169,8 @@ export default function PantallaEtapa() {
   const { datos, guardar } = useDatos();
   const avisar = useAviso();
   const [preguntando, setPreguntando] = useState<MaterialLista | null>(null);
+  // Siguiente etapa a proponer cuando se terminan todas las tareas de la etapa actual.
+  const [proponerSiguiente, setProponerSiguiente] = useState<Etapa | null>(null);
 
   const resumen = datos ? calcularLista(datos).etapas.find((e) => e.etapa.id === id) : undefined;
   if (!datos || !resumen) {
@@ -173,6 +187,32 @@ export default function PantallaEtapa() {
     .filter((m) => m.etapa_id === etapa.id && m.disponible)
     .map((m) => ({ material: m, gasto: undefined, estimadoUSD: totalMaterialUSD(m, tipos), realUSD: null, valorUSD: null }));
   const vacia = resumen.materiales.length === 0 && disponibles.length === 0 && resumen.otrosGastos.length === 0;
+
+  const tareas = datos.tareas.filter((t) => t.etapa_id === etapa.id);
+  const tareasHechas = tareas.filter((t) => t.hecha).length;
+  const trabajo = calcularTrabajoEtapa(datos, etapa.id);
+  const esActual = datos.etapa_actual_id === etapa.id;
+  const siguiente = datos.etapas[datos.etapas.findIndex((e) => e.id === etapa.id) + 1];
+
+  function avisarError(e: unknown) {
+    avisar(e instanceof Error ? `No se guardó: ${e.message}` : 'No se guardó');
+  }
+
+  function marcarActual(e: Etapa) {
+    guardar((d) => ({ ...d, etapa_actual_id: e.id }), `Etapa actual: ${e.nombre}`)
+      .then(() => avisar(`Ahora estás en: ${e.nombre}`))
+      .catch(avisarError);
+  }
+
+  function marcarTarea(t: Tarea) {
+    const hecha = !t.hecha;
+    guardar((d) => ({ ...d, tareas: d.tareas.map((x) => (x.id === t.id ? { ...x, hecha } : x)) }), `${hecha ? 'Hecha' : 'Por hacer'}: ${t.texto}`).catch(
+      avisarError,
+    );
+    // Con la última tarea de la etapa actual, se propone pasar a la siguiente.
+    const quedanPendientes = tareas.some((x) => x.id !== t.id && !x.hecha);
+    if (hecha && !quedanPendientes && esActual && siguiente) setProponerSiguiente(siguiente);
+  }
 
   // Grupos en el orden en que aparecen.
   const grupos = new Map<string | null, ValorMaterial[]>();
@@ -236,6 +276,59 @@ export default function PantallaEtapa() {
             <Text style={{ color: colores.advertencia, fontSize: 13 }}>* Hay montos en una moneda sin tipo de cambio cargado; no suman al total.</Text>
           )}
         </View>
+
+        {esActual ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: espacio(2), backgroundColor: colores.acentoSuave, borderRadius: radios.campo, padding: espacio(3) }}>
+            <Ionicons name="hammer" size={18} color={colores.acento} />
+            <Text style={{ flex: 1, fontSize: 14, fontWeight: '600', color: colores.texto }}>Estás trabajando en esta etapa</Text>
+          </View>
+        ) : (
+          <BotonTactil titulo="Marcar como etapa actual" icono="hammer-outline" variante="secundario" onPress={() => marcarActual(etapa)} />
+        )}
+
+        <View style={{ gap: espacio(2) }}>
+          <Encabezado titulo="Tareas" subtitulo={tareas.length > 0 ? `${tareasHechas} de ${tareas.length}` : undefined} />
+          <Tarjeta estilo={{ paddingVertical: espacio(1) }}>
+            {tareas.map((t, j) => (
+              <View key={t.id} style={j > 0 ? { borderTopWidth: 1, borderColor: colores.borde } : undefined}>
+                <FilaTarea t={t} onMarcar={() => marcarTarea(t)} />
+              </View>
+            ))}
+            <Tactil
+              onPress={() => router.push({ pathname: '/tarea', params: { etapa: etapa.id } })}
+              estilo={[
+                { flexDirection: 'row', alignItems: 'center', gap: espacio(3), paddingVertical: espacio(3) },
+                tareas.length > 0 ? { borderTopWidth: 1, borderColor: colores.borde } : null,
+              ]}
+            >
+              <View style={{ width: 28, alignItems: 'center' }}>
+                <Ionicons name="add-circle-outline" size={24} color={colores.acento} />
+              </View>
+              <Text style={{ fontSize: 15, fontWeight: '600', color: colores.acento }}>Agregar tarea</Text>
+            </Tactil>
+          </Tarjeta>
+          {tareas.length > 0 && tareasHechas === tareas.length && (
+            <Text style={[texto.secundario, { fontSize: 13, paddingHorizontal: espacio(1), color: colores.acento }]}>¡Todas las tareas hechas! 🎉</Text>
+          )}
+        </View>
+
+        {trabajo.jornadas > 0 && (
+          <Tactil onPress={() => router.push('/horas')}>
+            <Tarjeta estilo={{ flexDirection: 'row', alignItems: 'center', gap: espacio(3) }}>
+              <Ionicons name="time-outline" size={22} color={colores.acento} />
+              <View style={{ flex: 1 }}>
+                <Text style={[texto.cuerpo, { fontWeight: '600' }]}>Trabajo en esta etapa</Text>
+                <Text style={[texto.secundario, { fontSize: 13 }]}>
+                  {trabajo.jornadas} {trabajo.jornadas === 1 ? 'jornada' : 'jornadas'} · {numeroATexto(trabajo.horas)} hs
+                </Text>
+              </View>
+              <Text style={texto.monto}>
+                {formatoMoneda(trabajo.costo.ars, 'ARS')}
+                {trabajo.costo.incompleto ? ' *' : ''}
+              </Text>
+            </Tarjeta>
+          </Tactil>
+        )}
 
         {etapa.notas && (
           <Tarjeta estilo={{ flexDirection: 'row', gap: espacio(3), backgroundColor: colores.acentoSuave }}>
@@ -302,6 +395,25 @@ export default function PantallaEtapa() {
             },
           },
           { texto: 'No, solo marcarlo', variante: 'secundario', onPress: () => setPreguntando(null) },
+        ]}
+      />
+
+      <Dialogo
+        visible={proponerSiguiente !== null}
+        titulo="¡Terminaste todas las tareas! 🎉"
+        mensaje={proponerSiguiente ? `¿Pasás a la siguiente etapa: ${proponerSiguiente.nombre}?` : undefined}
+        onCerrar={() => setProponerSiguiente(null)}
+        opciones={[
+          {
+            texto: 'Sí, pasar a la siguiente',
+            variante: 'primario',
+            onPress: () => {
+              const e = proponerSiguiente;
+              setProponerSiguiente(null);
+              if (e) marcarActual(e);
+            },
+          },
+          { texto: 'Todavía no', variante: 'secundario', onPress: () => setProponerSiguiente(null) },
         ]}
       />
     </View>

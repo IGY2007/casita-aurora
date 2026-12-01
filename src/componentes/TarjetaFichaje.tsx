@@ -1,17 +1,19 @@
-// Fichaje de jornadas (punch in / punch out): se empieza, corre el reloj, se termina y se registra en Horas.
+// Fichaje de jornadas (punch in / punch out): se empieza, corre el reloj, se puede pausar para un descanso
+// (no cuenta como horas trabajadas), se termina y se registra en Horas.
 // Los fichajes viven en datos.json, así que se ven igual desde cualquier celular.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Text, View } from 'react-native';
 
+import { enDescanso, msDescanso, msTrabajados } from '@/datos/calculos';
 import { useDatos } from '@/datos/DatosProvider';
 import { duracion, horaCorta, nuevoId } from '@/datos/formato';
 import { PERSONAS, type Fichaje, type Persona } from '@/datos/tipos';
 import { colores, espacio, radios, texto } from '@/tema';
 
 import { useAviso } from './Aviso';
-import { BotonTactil } from './BotonTactil';
+import { BotonTactil, Tactil } from './BotonTactil';
 import { Dialogo } from './Dialogo';
 import { Opciones } from './formulario';
 import { Tarjeta } from './Tarjeta';
@@ -77,14 +79,38 @@ export function TarjetaFichaje() {
 
   function empezar() {
     if (!persona) return;
-    const nuevo: Fichaje = { id: nuevoId(), persona, inicio: new Date().toISOString(), fin: null };
+    const nuevo: Fichaje = { id: nuevoId(), persona, inicio: new Date().toISOString(), fin: null, descansos: [] };
     setPersona(null);
     guardar((d) => ({ ...d, fichajes: [...d.fichajes, nuevo] }), `Entrada: ${nuevo.persona}`).catch(avisarError);
   }
 
+  // Cierra el descanso en curso (si hay) con la hora dada.
+  const cerrarDescansos = (x: Fichaje, hora: string) => x.descansos.map((d) => (d.fin === null ? { ...d, fin: hora } : d));
+
+  function empezarDescanso(f: Fichaje) {
+    const inicio = new Date().toISOString();
+    guardar(
+      (d) => ({
+        ...d,
+        fichajes: d.fichajes.map((x) => (x.id === f.id && !enDescanso(x) ? { ...x, descansos: [...x.descansos, { inicio, fin: null }] } : x)),
+      }),
+      `Descanso: ${f.persona}`,
+    ).catch(avisarError);
+  }
+
+  function terminarDescanso(f: Fichaje) {
+    const fin = new Date().toISOString();
+    guardar((d) => ({ ...d, fichajes: d.fichajes.map((x) => (x.id === f.id ? { ...x, descansos: cerrarDescansos(x, fin) } : x)) }), `Fin del descanso: ${f.persona}`).catch(
+      avisarError,
+    );
+  }
+
   function terminar(f: Fichaje) {
     const fin = new Date().toISOString();
-    guardar((d) => ({ ...d, fichajes: d.fichajes.map((x) => (x.id === f.id ? { ...x, fin } : x)) }), `Salida: ${f.persona}`)
+    guardar(
+      (d) => ({ ...d, fichajes: d.fichajes.map((x) => (x.id === f.id ? { ...x, fin, descansos: cerrarDescansos(x, fin) } : x)) }),
+      `Salida: ${f.persona}`,
+    )
       .then(() => router.push({ pathname: '/hora', params: { fichaje: f.id } }))
       .catch(avisarError);
   }
@@ -103,22 +129,41 @@ export function TarjetaFichaje() {
 
       {fichajes.map((f) => {
         const terminado = f.fin !== null;
-        const ms = (terminado ? new Date(f.fin as string).getTime() : ahora) - new Date(f.inicio).getTime();
+        const pausado = enDescanso(f);
+        // El reloj grande muestra solo lo trabajado: se congela durante el descanso.
+        const ms = msTrabajados(f, ahora);
+        const descansoTotal = msDescanso(f, ahora);
+        const descansoActual = f.descansos.find((d) => d.fin === null);
+        const oscuro = !terminado && !pausado;
         return (
-          <View key={f.id} style={{ backgroundColor: terminado ? colores.fondo : colores.texto, borderRadius: radios.campo, padding: espacio(4), gap: espacio(3) }}>
+          <View
+            key={f.id}
+            style={{ backgroundColor: oscuro ? colores.texto : pausado ? colores.advertenciaSuave : colores.fondo, borderRadius: radios.campo, padding: espacio(4), gap: espacio(3) }}
+          >
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: espacio(2) }}>
-                {!terminado && <PuntoEnVivo />}
-                <Text style={{ fontSize: 16, fontWeight: '600', color: terminado ? colores.texto : '#FFFFFF' }}>{f.persona}</Text>
+                {oscuro && <PuntoEnVivo />}
+                {pausado && <Ionicons name="cafe" size={16} color={colores.advertencia} />}
+                <Text style={{ fontSize: 16, fontWeight: '600', color: oscuro ? '#FFFFFF' : colores.texto }}>{f.persona}</Text>
               </View>
-              <Text style={{ fontSize: 13, color: terminado ? colores.textoSecundario : '#A8A8A8' }}>
+              <Text style={{ fontSize: 13, color: oscuro ? '#A8A8A8' : colores.textoSecundario }}>
                 {horaCorta(f.inicio)}
                 {terminado ? ` – ${horaCorta(f.fin as string)}` : ' – ahora'}
               </Text>
             </View>
-            <Text style={{ fontSize: 34, fontWeight: '600', letterSpacing: 1, color: terminado ? colores.texto : '#FFFFFF', fontVariant: ['tabular-nums'] }}>
+            <Text style={{ fontSize: 34, fontWeight: '600', letterSpacing: 1, color: oscuro ? '#FFFFFF' : colores.texto, fontVariant: ['tabular-nums'] }}>
               {terminado ? duracion(ms) : reloj(ms)}
             </Text>
+            {pausado && descansoActual && (
+              <Text style={{ fontSize: 15, fontWeight: '600', color: colores.advertencia, fontVariant: ['tabular-nums'] }}>
+                En descanso · {reloj(ahora - new Date(descansoActual.inicio).getTime())}
+              </Text>
+            )}
+            {descansoTotal >= 60000 && !pausado && (
+              <Text style={{ fontSize: 13, color: oscuro ? '#A8A8A8' : colores.textoSecundario }}>
+                Descanso: {duracion(descansoTotal)} (no cuenta)
+              </Text>
+            )}
             {terminado ? (
               <View style={{ flexDirection: 'row', gap: espacio(2) }}>
                 <View style={{ flex: 1 }}>
@@ -129,7 +174,18 @@ export function TarjetaFichaje() {
                 </View>
               </View>
             ) : (
-              <BotonTactil titulo="Terminar jornada" icono="stop" variante="acento" onPress={() => terminar(f)} />
+              <View style={{ flexDirection: 'row', gap: espacio(2) }}>
+                <View style={{ flex: 1 }}>
+                  {pausado ? (
+                    <BotonTactil titulo="Volver" icono="play" variante="acento" onPress={() => terminarDescanso(f)} />
+                  ) : (
+                    <BotonTactil titulo="Descanso" icono="cafe-outline" variante="secundario" onPress={() => empezarDescanso(f)} />
+                  )}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <BotonTactil titulo="Terminar" icono="stop" variante={pausado ? 'primario' : 'acento'} onPress={() => terminar(f)} />
+                </View>
+              </View>
             )}
           </View>
         );
@@ -141,6 +197,14 @@ export function TarjetaFichaje() {
           <BotonTactil titulo="Empezar jornada" icono="play" deshabilitado={!persona} onPress={empezar} />
         </View>
       )}
+
+      <Tactil
+        onPress={() => router.push('/hora')}
+        estilo={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: espacio(1.5), paddingVertical: espacio(1) }}
+      >
+        <Ionicons name="calendar-outline" size={16} color={colores.acento} />
+        <Text style={{ fontSize: 14, fontWeight: '600', color: colores.acento }}>Cargar una jornada ya hecha</Text>
+      </Tactil>
 
       <Dialogo
         visible={descartando !== null}

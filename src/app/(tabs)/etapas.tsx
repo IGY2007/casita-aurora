@@ -1,4 +1,5 @@
-// Etapas: lista de etapas en orden, con subtotal estimado, % del total, acumulado y avance comprado.
+// Etapas: lista de etapas en orden, con subtotal estimado, % del total, acumulado, avance comprado,
+// tareas hechas y la etapa en curso marcada.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -27,19 +28,28 @@ interface PropsTarjetaEtapa {
   ordenando: boolean;
   primera: boolean;
   ultima: boolean;
+  actual: boolean;
+  tareas: { hechas: number; total: number };
   onMover: (direccion: -1 | 1) => void;
 }
 
-function TarjetaEtapa({ r, retraso, ordenando, primera, ultima, onMover }: PropsTarjetaEtapa) {
+function TarjetaEtapa({ r, retraso, ordenando, primera, ultima, actual, tareas, onMover }: PropsTarjetaEtapa) {
   const fraccionComprada = r.subtotal === 0 ? 0 : r.compradoUSD / r.subtotal;
   const contenido = (
-    <Tarjeta retraso={retraso} estilo={{ gap: espacio(3) }}>
+    <Tarjeta retraso={retraso} estilo={[{ gap: espacio(3) }, actual ? { borderWidth: 2, borderColor: colores.acento } : null]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: espacio(3) }}>
         <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colores.acentoSuave, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name={iconoCategoria(r.etapa.nombre)} size={19} color={colores.acento} />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={texto.etiqueta}>Etapa {r.numero}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: espacio(2) }}>
+            <Text style={texto.etiqueta}>Etapa {r.numero}</Text>
+            {actual && (
+              <View style={{ backgroundColor: colores.acento, borderRadius: radios.chip, paddingHorizontal: espacio(2), paddingVertical: 1 }}>
+                <Text style={{ fontSize: 11, fontWeight: '700', color: '#FFFFFF' }}>EN CURSO</Text>
+              </View>
+            )}
+          </View>
           <Text style={[texto.cuerpo, { fontWeight: '600' }]} numberOfLines={2}>
             {r.etapa.nombre}
           </Text>
@@ -66,6 +76,7 @@ function TarjetaEtapa({ r, retraso, ordenando, primera, ultima, onMover }: Props
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Text style={[texto.secundario, { fontSize: 13 }]}>
               {r.comprados} de {r.aComprar} comprados
+              {tareas.total > 0 ? ` · ${tareas.hechas}/${tareas.total} tareas` : ''}
             </Text>
             <Text style={[texto.secundario, { fontSize: 13 }]}>Acumulado {formatoMoneda(r.acumulado, 'USD')}</Text>
           </View>
@@ -170,6 +181,11 @@ export default function PantallaEtapas() {
             ordenando={ordenando}
             primera={i === 0}
             ultima={i === lista.etapas.length - 1}
+            actual={datos.etapa_actual_id === r.etapa.id}
+            tareas={{
+              hechas: datos.tareas.filter((t) => t.etapa_id === r.etapa.id && t.hecha).length,
+              total: datos.tareas.filter((t) => t.etapa_id === r.etapa.id).length,
+            }}
             onMover={(dir) => mover(r.etapa.id, dir)}
           />
         ))}

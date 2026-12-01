@@ -12,11 +12,11 @@ App personal (Expo + React Native + TypeScript) para controlar los gastos y el a
 
 ## Pantallas (5 tabs en `src/app/(tabs)/`)
 
-1. **Resumen** (`index.tsx`): presupuesto total, cuánto se gastó (materiales + mano de obra), saldo y dinero enviado. Equivale a la hoja "Resumen".
+1. **Resumen** (`index.tsx`): frase motivacional del día (`src/datos/frases.ts`), presupuesto total, cuánto se gastó (materiales + mano de obra), saldo, dinero enviado, acceso a **Resumen de obra** (`/resumen-obra`: estadísticas de todo y exportación a PDF/HTML/CSV con `src/datos/resumenObra.ts` y `exportar.ts`) y tipos de cambio. Equivale a la hoja "Resumen".
 2. **Gastos** (`gastos.tsx`): compras de materiales (hoja "Materiales"). Los montos se cargan normalmente en ARS.
-3. **Horas** (`horas.tsx`): jornadas de trabajo, propias (sin costo) y changas pagas (hoja "Horas de trabajo"). Los costos se cargan normalmente en ARS. Arriba, `TarjetaFichaje`: fichar entrada/salida (punch in/out); los fichajes viven en `datos.fichajes` y al terminar abren `/hora?fichaje=...` con las horas calculadas.
+3. **Horas** (`horas.tsx`): jornadas de trabajo, propias (sin costo) y changas (hoja "Horas de trabajo"). Cada jornada tiene etapa (por defecto la etapa actual), modalidad (por horas, día completo o medio día con el precio de `datos.jornal`, editable en `/jornal`) y estado de pago. Arriba, `TarjetaFichaje`: fichar entrada/salida con descansos en el mismo reloj (no cuentan como horas); los fichajes viven en `datos.fichajes` y al terminar abren `/hora?fichaje=...` con las horas calculadas. Debajo, `TarjetaPorPagar`: changas pendientes por persona con "Marcar pagado". En `/hora` también se puede cargar una jornada ya hecha con horario de entrada/salida y descanso.
 4. **Transferencias** (`transferencias.tsx`): dinero enviado a Papá/Mamá: cuánto salió, cuánto llegó y para qué (hoja "Transferencias").
-5. **Etapas** (`etapas.tsx`): lista de materiales por etapa. Etapas ordenables (sin fechas), con subtotal, % del total, acumulado, imprevistos (% editable) y avance comprado vs. pendiente. Tocar una etapa abre `/etapa?id=...` con sus materiales agrupados y el casillero de comprado: al marcarlo pregunta si se añade a gastos y abre `/gasto?material=...` precargado (el monto pagado se escribe a mano, nunca cantidad × precio).
+5. **Etapas** (`etapas.tsx`): lista de materiales por etapa. Etapas ordenables (sin fechas), con subtotal, % del total, acumulado, imprevistos (% editable), avance comprado vs. pendiente, tareas hechas y la **etapa actual** (`datos.etapa_actual_id`, marcada "En curso"; es la etapa por defecto de jornadas y gastos nuevos). Tocar una etapa abre `/etapa?id=...` con "Marcar como etapa actual", el checklist de tareas (`datos.tareas`, editables en `/tarea`; al terminar todas las de la etapa actual propone pasar a la siguiente), el trabajo hecho en la etapa, sus materiales agrupados y el casillero de comprado: al marcarlo pregunta si se añade a gastos y abre `/gasto?material=...` precargado (el monto pagado se escribe a mano, nunca cantidad × precio).
 
 **Gastos y etapas están conectados**: un material comprado y vinculado a un gasto (`gasto_id`) cuenta en la etapa lo pagado realmente (convertido a USD) en vez del estimado; los gastos de una etapa que no están vinculados a ningún material aparecen en "Otros gastos de esta etapa" y también suman. En el formulario de gasto, "Material de la lista" permite vincular/desvincular. El subtotal de etapa es "proyectado" (pagado + estimado de lo pendiente + otros gastos) y se compara con el estimado original de la lista.
 
@@ -24,15 +24,16 @@ Etapas y materiales son 100% editables desde la app: **no hardcodear etapas, mat
 
 ## Código
 
-- `src/datos/tipos.ts`: estructura de `datos.json` (`BaseDatos` v3: etapas, materiales, imprevistos_porcentaje, gastos, horas_trabajo, transferencias, tipos_cambio, fichajes) y listas de valores permitidos (hoja "Config").
+- `src/datos/tipos.ts`: estructura de `datos.json` (`BaseDatos` v4: etapas, etapa_actual_id, materiales, tareas, imprevistos_porcentaje, gastos, horas_trabajo, transferencias, tipos_cambio, cotizacion, jornal, fichajes) y listas de valores permitidos (hoja "Config").
+- `src/datos/cotizaciones.ts` + `src/componentes/useCotizacionDiaria.ts`: si `cotizacion.automatica`, una vez por día al abrir la app trae el dólar (dolarapi.com, blue/oficial/MEP, precio de venta) y cruza EUR y NOK con open.er-api.com. Se configura en `/tipos-cambio`.
 - `src/datos/migracion.ts`: `normalizarDatos` lleva cualquier versión (v1 o campos faltantes) al formato actual; se aplica al leer de GitHub y de la copia local. Si cambia el esquema, subir `version` y agregar la conversión acá.
 - `src/datos/github.ts`: leer y escribir `datos.json` (base64 UTF-8, `sha` para evitar pisar cambios).
 - `src/datos/almacenamientoLocal.ts`: configuración de GitHub y copia offline en `localStorage`.
 - `src/datos/DatosProvider.tsx`: contexto `useDatos()`. Para modificar datos, usar siempre `guardar(mutar, mensaje)`: aplica el cambio al instante (optimista), relee la última versión de GitHub, vuelve a aplicar `mutar` y hace el commit; si falla, revierte. Por eso `mutar` tiene que ser una función pura que funcione sobre cualquier versión.
 - `src/datos/formato.ts`: fechas, números en formato argentino (punto = miles, coma = decimales), `formatoMoneda` e IDs.
 - `src/datos/calculos.ts`: `calcularLista` (por etapa: `ValorMaterial` con estimado/real, otros gastos, subtotal proyectado en USD sin los "ya disponible", estimado original, ahorro en lo comprado, %, acumulado, imprevistos, comprado/pendiente), `calcularResumen` (presupuesto = total general de la lista) y conversión con `tipos_cambio`.
-- `src/app/etapa.tsx` (detalle), `etapa-editar.tsx`, `material.tsx`, `imprevistos.tsx`: lista de materiales.
-- `src/app/gasto.tsx`, `hora.tsx`, `transferencia.tsx`, `tipos-cambio.tsx`: formularios modales (`?id=` para editar). Usan `src/componentes/formulario.tsx` (Formulario, Seccion, Campo, Opciones, Acciones), `CampoFecha.tsx` y `useGuardado.ts` (guarda, muestra el aviso y vuelve).
+- `src/app/etapa.tsx` (detalle), `etapa-editar.tsx`, `material.tsx`, `tarea.tsx`, `imprevistos.tsx`: lista de materiales y tareas.
+- `src/app/gasto.tsx`, `hora.tsx`, `transferencia.tsx`, `tipos-cambio.tsx`, `jornal.tsx`: formularios modales (`?id=` para editar). Usan `src/componentes/formulario.tsx` (Formulario, Seccion, Campo, Opciones, Acciones), `CampoFecha.tsx` y `useGuardado.ts` (guarda, muestra el aviso y vuelve).
 - `src/componentes/Lista.tsx`: listas de las tabs agrupadas por mes, con botón flotante "+"; tocar una fila abre su formulario.
 
 ## Diseño

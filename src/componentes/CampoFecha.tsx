@@ -1,16 +1,23 @@
-// Selector de fecha nativo del navegador: en el iPhone abre la ruedita de iOS.
-// La app es solo web, así que se usa directamente un <input type="date"> del DOM.
+// Selector de fecha (u hora) nativo del navegador: en el iPhone abre la ruedita de iOS.
+// La app es solo web, así que se usa directamente un <input type="date"> / <input type="time"> del DOM.
 import { createElement } from 'react';
 import { Text, View } from 'react-native';
 
 import { colores, espacio, radios, texto } from '@/tema';
 
-export function CampoFecha({ etiqueta, valor, onCambio }: { etiqueta: string; valor: string; onCambio: (v: string) => void }) {
+interface PropsCampoFecha {
+  etiqueta: string;
+  valor: string; // AAAA-MM-DD, o HH:MM si tipo es 'time'
+  onCambio: (v: string) => void;
+  tipo?: 'date' | 'time';
+}
+
+export function CampoFecha({ etiqueta, valor, onCambio, tipo = 'date' }: PropsCampoFecha) {
   return (
-    <View style={{ gap: espacio(1.5) }}>
+    <View style={{ gap: espacio(1.5), flex: tipo === 'time' ? 1 : undefined }}>
       <Text style={texto.etiqueta}>{etiqueta}</Text>
       {createElement('input', {
-        type: 'date',
+        type: tipo,
         value: valor,
         onChange: (e: { target: { value: string } }) => onCambio(e.target.value),
         style: {

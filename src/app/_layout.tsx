@@ -51,6 +51,9 @@ function Contenido() {
       <Stack.Screen name="etapa-editar" options={{ presentation: 'modal' }} />
       <Stack.Screen name="imprevistos" options={{ presentation: 'modal', title: 'Imprevistos' }} />
       <Stack.Screen name="tipos-cambio" options={{ presentation: 'modal', title: 'Tipos de cambio' }} />
+      <Stack.Screen name="tarea" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="jornal" options={{ presentation: 'modal', title: 'Precio del jornal' }} />
+      <Stack.Screen name="resumen-obra" options={{ title: 'Resumen de obra' }} />
     </Stack>
   );
 }
