@@ -65,12 +65,26 @@ export interface MaterialLista {
   gasto_id: string | null;
 }
 
-// Tarea del checklist de una etapa. El orden del arreglo es el orden de la lista.
+// Prioridad de una tarea: dentro de cada etapa, primero las de prioridad alta.
+export const PRIORIDADES = ['Alta', 'Media', 'Baja'] as const;
+export type Prioridad = (typeof PRIORIDADES)[number];
+
+// Tarea por hacer, de una etapa (o general, sin etapa). El orden del arreglo es el orden dentro de su prioridad.
 export interface Tarea {
   id: string;
-  etapa_id: string;
+  etapa_id: string | null;
   texto: string;
+  prioridad: Prioridad;
   hecha: boolean;
+}
+
+// Foto del avance de la obra. La imagen (JPEG achicado) se guarda aparte en el repo privado, en `archivo`.
+export interface Foto {
+  id: string;
+  fecha: string; // ISO AAAA-MM-DD
+  etapa_id: string | null;
+  descripcion: string | null;
+  archivo: string; // ruta en el repositorio de datos, ej. "fotos/2026-12/<id>.jpg"
 }
 
 // Pausa dentro de una jornada fichada; no cuenta como horas trabajadas.
@@ -160,11 +174,12 @@ export interface Jornal {
 export const CATEGORIA_OTROS = 'Otros';
 
 export interface BaseDatos {
-  version: 4;
+  version: 5;
   etapas: Etapa[];
   etapa_actual_id: string | null; // etapa en la que se está trabajando ahora
   materiales: MaterialLista[];
   tareas: Tarea[];
+  fotos: Foto[];
   imprevistos_porcentaje: number;
   gastos: Gasto[];
   horas_trabajo: HoraTrabajo[];

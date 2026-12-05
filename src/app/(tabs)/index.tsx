@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BarraProgreso } from '@/componentes/BarraProgreso';
 import { BotonTactil, Tactil } from '@/componentes/BotonTactil';
 import { Encabezado } from '@/componentes/Encabezado';
+import { HileraFotos } from '@/componentes/fotos';
 import { Tarjeta } from '@/componentes/Tarjeta';
 import { calcularResumen, usdAARS, type Total } from '@/datos/calculos';
 import { useDatos } from '@/datos/DatosProvider';
@@ -102,18 +103,34 @@ export default function PantallaResumen() {
         <Dato
           etiqueta="Changas"
           valor={montoARS(r.changas)}
-          detalle={`${numeroATexto(r.horasChangas)} hs pagas · ${numeroATexto(r.horasPropias)} hs propias`}
+          detalle={
+            r.changasPendientes.ars > 0
+              ? `${formatoMoneda(r.changasPendientes.ars, 'ARS')} sin pagar · ${numeroATexto(r.horasPropias)} hs propias`
+              : `${numeroATexto(r.horasChangas)} hs · ${numeroATexto(r.horasPropias)} hs propias`
+          }
           retraso={140}
         />
         <Dato etiqueta="Enviado" valor={montoARS(r.enviado)} detalle={`${datos.transferencias.length} transferencias`} retraso={200} />
         <Dato
           etiqueta="Saldo de tus viejos"
           valor={formatoMoneda(r.saldo, 'ARS')}
-          detalle="Enviado − gastado"
+          detalle={r.changasPendientes.ars > 0 ? 'Enviado − pagado (sin changas pendientes)' : 'Enviado − pagado'}
           color={r.saldo < 0 ? colores.peligro : colores.acento}
           retraso={260}
         />
       </View>
+
+      <Tarjeta retraso={280} estilo={{ gap: espacio(3) }}>
+        <Tactil onPress={() => router.push('/fotos')} estilo={{ flexDirection: 'row', alignItems: 'center', gap: espacio(3) }}>
+          <Ionicons name="images-outline" size={22} color={colores.acento} />
+          <View style={{ flex: 1 }}>
+            <Text style={texto.subtitulo}>Fotos de la obra</Text>
+            <Text style={texto.secundario}>{datos.fotos.length ? `${datos.fotos.length} fotos del avance` : 'Sacá o subí fotos del avance'}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colores.textoTenue} />
+        </Tactil>
+        {datos.fotos.length > 0 && <HileraFotos fotos={datos.fotos} />}
+      </Tarjeta>
 
       <Tactil onPress={() => router.push('/resumen-obra')}>
         <Tarjeta retraso={300} estilo={{ flexDirection: 'row', alignItems: 'center', gap: espacio(3) }}>

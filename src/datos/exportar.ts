@@ -74,7 +74,7 @@ export function cuerpoInforme(datos: BaseDatos, r: ResumenObra, frase: string): 
        ${dato('Presupuesto', usd(s.presupuestoUSD), `incluye ${numeroATexto(datos.imprevistos_porcentaje)}% de imprevistos`)}
        ${dato('Estimado original', usd(r.lista.estimadoOriginal), 'precios de la lista')}
        ${dato('Dinero enviado', ars(s.enviado.ars), `${datos.transferencias.length} transferencias`)}
-       ${dato('Saldo', ars(s.saldo), 'enviado − gastado')}
+       ${dato('Saldo', ars(s.saldo), s.changasPendientes.ars > 0 ? `enviado − pagado · ${ars(s.changasPendientes.ars)} de changas sin pagar` : 'enviado − pagado')}
        ${dato('Horas totales', `${numeroATexto(Math.round(r.horasTotales * 10) / 10)} hs`, `${numeroATexto(s.horasPropias)} hs propias`)}
        ${dato('Promedio por jornada', `${numeroATexto(Math.round(r.promedioHorasJornada * 10) / 10)} hs`, r.costoPromedioJornadaARS !== null ? `${ars(r.costoPromedioJornadaARS)} por changa` : '')}
        ${dato('Materiales comprados', `${r.materialesComprados} de ${r.materialesTotal}`, 'de la lista')}

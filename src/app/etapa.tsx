@@ -12,10 +12,13 @@ import { BotonFlotante } from '@/componentes/BotonFlotante';
 import { BotonTactil, Tactil } from '@/componentes/BotonTactil';
 import { Casilla } from '@/componentes/Casilla';
 import { Dialogo } from '@/componentes/Dialogo';
+import { FilaTarea } from '@/componentes/FilaTarea';
+import { HileraFotos } from '@/componentes/fotos';
 import { Tarjeta } from '@/componentes/Tarjeta';
 import { aUSD, calcularLista, calcularTrabajoEtapa, totalMaterial, totalMaterialUSD, type ValorMaterial } from '@/datos/calculos';
 import { useDatos } from '@/datos/DatosProvider';
 import { fechaCorta, formatoMoneda, numeroATexto } from '@/datos/formato';
+import { ordenarTareas } from '@/datos/tareas';
 import type { Etapa, Gasto, MaterialLista, Moneda, Tarea, TipoCambio } from '@/datos/tipos';
 import { colores, espacio, radios, texto } from '@/tema';
 
@@ -131,17 +134,6 @@ function Encabezado({ titulo, subtitulo }: { titulo: string; subtitulo?: string 
   );
 }
 
-function FilaTarea({ t, onMarcar }: { t: Tarea; onMarcar: () => void }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: espacio(3), paddingVertical: espacio(3) }}>
-      <Casilla marcada={t.hecha} onPress={onMarcar} etiqueta={`Hecha: ${t.texto}`} />
-      <Tactil onPress={() => router.push({ pathname: '/tarea', params: { id: t.id } })} estiloContenedor={{ flex: 1 }}>
-        <Text style={[texto.cuerpo, t.hecha ? { color: colores.textoTenue, textDecorationLine: 'line-through' } : null]}>{t.texto}</Text>
-      </Tactil>
-    </View>
-  );
-}
-
 function Grupo({ titulo, subtitulo, valores, retraso, tipos, onMarcar }: {
   titulo: string | null;
   subtitulo?: string;
@@ -188,9 +180,14 @@ export default function PantallaEtapa() {
     .map((m) => ({ material: m, gasto: undefined, estimadoUSD: totalMaterialUSD(m, tipos), realUSD: null, valorUSD: null }));
   const vacia = resumen.materiales.length === 0 && disponibles.length === 0 && resumen.otrosGastos.length === 0;
 
-  const tareas = datos.tareas.filter((t) => t.etapa_id === etapa.id);
+  // Pendientes primero (por prioridad), las hechas al final.
+  const tareas = ordenarTareas(
+    datos,
+    datos.tareas.filter((t) => t.etapa_id === etapa.id),
+  ).sort((a, b) => Number(a.hecha) - Number(b.hecha));
   const tareasHechas = tareas.filter((t) => t.hecha).length;
   const trabajo = calcularTrabajoEtapa(datos, etapa.id);
+  const fotos = datos.fotos.filter((f) => f.etapa_id === etapa.id);
   const esActual = datos.etapa_actual_id === etapa.id;
   const siguiente = datos.etapas[datos.etapas.findIndex((e) => e.id === etapa.id) + 1];
 
@@ -310,6 +307,22 @@ export default function PantallaEtapa() {
           {tareas.length > 0 && tareasHechas === tareas.length && (
             <Text style={[texto.secundario, { fontSize: 13, paddingHorizontal: espacio(1), color: colores.acento }]}>¡Todas las tareas hechas! 🎉</Text>
           )}
+        </View>
+
+        <View style={{ gap: espacio(2) }}>
+          <Encabezado titulo="Fotos" subtitulo={fotos.length > 0 ? String(fotos.length) : undefined} />
+          <Tarjeta estilo={{ gap: espacio(3) }}>
+            {fotos.length > 0 && <HileraFotos fotos={fotos} etapaId={etapa.id} />}
+            <Tactil
+              onPress={() => router.push({ pathname: '/fotos', params: { etapa: etapa.id } })}
+              estilo={{ flexDirection: 'row', alignItems: 'center', gap: espacio(3) }}
+            >
+              <View style={{ width: 28, alignItems: 'center' }}>
+                <Ionicons name={fotos.length > 0 ? 'images-outline' : 'camera-outline'} size={22} color={colores.acento} />
+              </View>
+              <Text style={{ fontSize: 15, fontWeight: '600', color: colores.acento }}>{fotos.length > 0 ? 'Ver y agregar fotos' : 'Agregar fotos de esta etapa'}</Text>
+            </Tactil>
+          </Tarjeta>
         </View>
 
         {trabajo.jornadas > 0 && (

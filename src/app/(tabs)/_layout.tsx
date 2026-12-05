@@ -1,4 +1,4 @@
-// Navegación por tabs: Resumen, Gastos, Horas, Transferencias, Etapas.
+// Navegación por tabs: Resumen, Gastos, Horas, Transferencias, Etapas, Tareas.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
@@ -44,6 +44,7 @@ export default function LayoutTabs() {
       <Tabs.Screen name="horas" options={{ title: 'Horas', tabBarIcon: icono('time', 'time-outline') }} />
       <Tabs.Screen name="transferencias" options={{ title: 'Envíos', tabBarIcon: icono('paper-plane', 'paper-plane-outline') }} />
       <Tabs.Screen name="etapas" options={{ title: 'Etapas', tabBarIcon: icono('bar-chart', 'bar-chart-outline') }} />
+      <Tabs.Screen name="tareas" options={{ title: 'Tareas', tabBarIcon: icono('checkbox', 'checkbox-outline') }} />
     </Tabs>
   );
 }

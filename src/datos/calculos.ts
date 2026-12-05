@@ -201,9 +201,10 @@ export function usdAEUR(usd: number, tipos: TipoCambio[]): number | null {
 export interface Resumen {
   materiales: Total;
   changas: Total;
+  changasPendientes: Total; // changas todavía sin pagar (cuentan en el gasto, no en el saldo)
   gastoTotal: Total; // materiales + changas (celda C20 del Excel)
   enviado: Total;
-  saldo: number; // enviado - gastado (celda C25)
+  saldo: number; // enviado - pagado (celda C25): las changas sin pagar no se descuentan
   horasPropias: number;
   horasChangas: number;
   presupuestoUSD: number;
@@ -215,10 +216,9 @@ export interface Resumen {
 export function calcularResumen(datos: BaseDatos): Resumen {
   const tipos = datos.tipos_cambio;
   const materiales = sumarARS(datos.gastos, tipos);
-  const changas = sumarARS(
-    datos.horas_trabajo.filter((h) => h.tipo === 'Changa / contratado').map((h) => ({ monto: h.costo, moneda: h.moneda })),
-    tipos,
-  );
+  const deChangas = (hs: HoraTrabajo[]) => sumarARS(hs.map((h) => ({ monto: h.costo, moneda: h.moneda })), tipos);
+  const changas = deChangas(datos.horas_trabajo.filter(esChanga));
+  const changasPendientes = deChangas(datos.horas_trabajo.filter((h) => esChanga(h) && !h.pagado));
   const enviado = sumarARS(datos.transferencias.map(montoTransferencia), tipos);
   const gastoTotal = { ars: materiales.ars + changas.ars, incompleto: materiales.incompleto || changas.incompleto };
   const presupuestoUSD = calcularLista(datos).totalGeneral;
@@ -227,9 +227,10 @@ export function calcularResumen(datos: BaseDatos): Resumen {
   return {
     materiales,
     changas,
+    changasPendientes,
     gastoTotal,
     enviado,
-    saldo: enviado.ars - gastoTotal.ars,
+    saldo: enviado.ars - (gastoTotal.ars - changasPendientes.ars),
     horasPropias: datos.horas_trabajo.filter((h) => h.tipo === 'Propio (sin costo)').reduce((s, h) => s + h.horas, 0),
     horasChangas: datos.horas_trabajo.filter((h) => h.tipo === 'Changa / contratado').reduce((s, h) => s + h.horas, 0),
     presupuestoUSD,

@@ -10,6 +10,8 @@ type Estado = 'iniciando' | 'sin-config' | 'cargando' | 'listo' | 'error';
 interface ValorDatos {
   estado: Estado;
   datos: BaseDatos | null;
+  // Conexión con GitHub, para subir y ver las fotos (null hasta configurarla)
+  config: ConfigGitHub | null;
   error: string | null;
   // true si se muestran datos de la copia local porque GitHub no respondió
   sinConexion: boolean;
@@ -133,8 +135,8 @@ export function DatosProvider({ children }: { children: ReactNode }) {
   );
 
   const valor = useMemo<ValorDatos>(
-    () => ({ estado, datos, error, sinConexion, configurar, desconectar, recargar, guardar }),
-    [estado, datos, error, sinConexion, configurar, desconectar, recargar, guardar],
+    () => ({ estado, datos, config, error, sinConexion, configurar, desconectar, recargar, guardar }),
+    [estado, datos, config, error, sinConexion, configurar, desconectar, recargar, guardar],
   );
 
   return <ContextoDatos.Provider value={valor}>{children}</ContextoDatos.Provider>;

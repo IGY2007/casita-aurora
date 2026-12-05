@@ -1,4 +1,5 @@
-// Lectura y escritura de datos.json en el repositorio privado, usando la API de contenidos de GitHub.
+// Lectura y escritura de datos.json (y de las fotos de la obra) en el repositorio privado,
+// usando la API de contenidos de GitHub.
 import { normalizarDatos } from './migracion';
 import type { BaseDatos } from './tipos';
 
@@ -24,8 +25,10 @@ export class ErrorGitHub extends Error {
   }
 }
 
-function url(config: ConfigGitHub): string {
-  return `https://api.github.com/repos/${encodeURIComponent(config.propietario)}/${encodeURIComponent(config.repositorio)}/contents/${ARCHIVO}`;
+// URL de la API de contenidos para cualquier archivo del repositorio (por defecto, datos.json).
+function url(config: ConfigGitHub, ruta: string = ARCHIVO): string {
+  const camino = ruta.split('/').map(encodeURIComponent).join('/');
+  return `https://api.github.com/repos/${encodeURIComponent(config.propietario)}/${encodeURIComponent(config.repositorio)}/contents/${camino}`;
 }
 
 function encabezados(config: ConfigGitHub): HeadersInit {
@@ -85,4 +88,39 @@ export async function escribirDatos(
   if (!respuesta.ok) throw await errorDeRespuesta(respuesta);
   const cuerpo = (await respuesta.json()) as { content: { sha: string } };
   return cuerpo.content.sha;
+}
+
+// --- Archivos sueltos (fotos) ---
+
+// Crea un archivo nuevo; `base64` es el contenido ya codificado (ej. un JPEG).
+export async function subirArchivo(config: ConfigGitHub, ruta: string, base64: string, mensaje: string): Promise<void> {
+  const respuesta = await fetch(url(config, ruta), {
+    method: 'PUT',
+    headers: encabezados(config),
+    body: JSON.stringify({ message: mensaje, content: base64 }),
+  });
+  if (!respuesta.ok) throw await errorDeRespuesta(respuesta);
+}
+
+// Descarga el contenido crudo de un archivo (las fotos no son públicas: hace falta el token).
+export async function descargarArchivo(config: ConfigGitHub, ruta: string): Promise<Blob> {
+  const respuesta = await fetch(url(config, ruta), {
+    headers: { ...encabezados(config), Accept: 'application/vnd.github.raw' },
+  });
+  if (!respuesta.ok) throw await errorDeRespuesta(respuesta);
+  return respuesta.blob();
+}
+
+// Borra un archivo; si ya no existe, no hace nada.
+export async function borrarArchivo(config: ConfigGitHub, ruta: string, mensaje: string): Promise<void> {
+  const info = await fetch(url(config, ruta), { headers: encabezados(config), cache: 'no-store' });
+  if (info.status === 404) return;
+  if (!info.ok) throw await errorDeRespuesta(info);
+  const { sha } = (await info.json()) as { sha: string };
+  const respuesta = await fetch(url(config, ruta), {
+    method: 'DELETE',
+    headers: encabezados(config),
+    body: JSON.stringify({ message: mensaje, sha }),
+  });
+  if (!respuesta.ok && respuesta.status !== 404) throw await errorDeRespuesta(respuesta);
 }

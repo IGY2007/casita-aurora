@@ -1,4 +1,5 @@
-// Tarea del checklist de una etapa: nueva (/tarea?etapa=...) o edición (/tarea?id=...), con borrado.
+// Tarea por hacer: nueva (/tarea, opcionalmente ?etapa=...) o edición (/tarea?id=...): texto, etapa, prioridad,
+// estado y borrado. Una tarea nueva va por defecto a la etapa en la que se está trabajando.
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
@@ -6,29 +7,36 @@ import { Acciones, Campo, Formulario, Opciones, Seccion } from '@/componentes/fo
 import { useGuardado } from '@/componentes/useGuardado';
 import { useDatos } from '@/datos/DatosProvider';
 import { nuevoId } from '@/datos/formato';
-import type { Tarea } from '@/datos/tipos';
+import { PRIORIDADES, type Prioridad, type Tarea } from '@/datos/tipos';
 
 const ESTADOS = ['Por hacer', 'Hecha'] as const;
 
 export default function FormularioTarea() {
   const params = useLocalSearchParams<{ id?: string; etapa?: string }>();
   const { datos } = useDatos();
+  const etapas = datos?.etapas ?? [];
   const existente = datos?.tareas.find((t) => t.id === params.id);
-  const etapaId = existente?.etapa_id ?? params.etapa;
-  const etapa = datos?.etapas.find((e) => e.id === etapaId);
+  const etapaInicial = etapas.find((e) => e.id === (existente ? existente.etapa_id : (params.etapa ?? datos?.etapa_actual_id)));
 
   const [textoTarea, setTextoTarea] = useState(existente?.texto ?? '');
+  const [etapa, setEtapa] = useState<string | null>(etapaInicial?.nombre ?? null);
+  const [prioridad, setPrioridad] = useState<Prioridad | null>(existente?.prioridad ?? 'Media');
   const [estado, setEstado] = useState<(typeof ESTADOS)[number] | null>(existente?.hecha ? 'Hecha' : 'Por hacer');
-  const { guardando, error, setError, ejecutar } = useGuardado('/etapas');
+  const { guardando, error, setError, ejecutar } = useGuardado('/tareas');
 
   function guardar() {
     const limpio = textoTarea.trim();
     if (!limpio) return setError('Escribí la tarea.');
-    if (!etapa) return setError('La etapa ya no existe.');
-    const tarea: Tarea = { id: existente?.id ?? nuevoId(), etapa_id: etapa.id, texto: limpio, hecha: estado === 'Hecha' };
+    const tarea: Tarea = {
+      id: existente?.id ?? nuevoId(),
+      etapa_id: etapas.find((e) => e.nombre === etapa)?.id ?? null,
+      texto: limpio,
+      prioridad: prioridad ?? 'Media',
+      hecha: estado === 'Hecha',
+    };
     void ejecutar(
       (d) => ({ ...d, tareas: existente ? d.tareas.map((t) => (t.id === tarea.id ? tarea : t)) : [...d.tareas, tarea] }),
-      `${existente ? 'Editar' : 'Nueva'} tarea (${etapa.nombre}): ${limpio}`,
+      `${existente ? 'Editar' : 'Nueva'} tarea: ${limpio}`,
       existente ? 'Tarea actualizada' : 'Tarea agregada',
     );
   }
@@ -41,10 +49,16 @@ export default function FormularioTarea() {
   return (
     <Formulario pie={<Acciones guardando={guardando} error={error} onGuardar={guardar} onEliminar={existente ? eliminar : undefined} />}>
       <Stack.Screen options={{ title: existente ? 'Editar tarea' : 'Nueva tarea' }} />
-      <Seccion titulo={etapa?.nombre}>
+      <Seccion>
         <Campo etiqueta="Tarea" valor={textoTarea} onCambio={setTextoTarea} placeholder="Ej: Marcar el replanteo con hilos" multilinea />
+        <Opciones etiqueta="Prioridad" opciones={PRIORIDADES} valor={prioridad} onCambio={setPrioridad} />
         {existente && <Opciones etiqueta="Estado" opciones={ESTADOS} valor={estado} onCambio={setEstado} />}
       </Seccion>
+      {etapas.length > 0 && (
+        <Seccion retraso={60}>
+          <Opciones etiqueta="Etapa (opcional)" opciones={etapas.map((e) => e.nombre)} valor={etapa} onCambio={setEtapa} opcional />
+        </Seccion>
+      )}
     </Formulario>
   );
 }

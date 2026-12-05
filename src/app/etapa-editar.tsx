@@ -53,6 +53,7 @@ export default function FormularioEtapa() {
         etapa_actual_id: d.etapa_actual_id === existente.id ? null : d.etapa_actual_id,
         // Las jornadas se conservan, pero quedan sin etapa.
         horas_trabajo: d.horas_trabajo.map((h) => (h.etapa_id === existente.id ? { ...h, etapa_id: null } : h)),
+        fotos: d.fotos.map((f) => (f.etapa_id === existente.id ? { ...f, etapa_id: null } : f)),
       }),
       `Eliminar etapa: ${existente.nombre}`,
       'Etapa eliminada',

@@ -10,13 +10,17 @@ App personal (Expo + React Native + TypeScript) para controlar los gastos y el a
 - Guardar requiere internet. Sin conexión se muestra la última copia guardada en `localStorage`.
 - Expo SDK 57 + Expo Router, `web.output: "static"` y `experiments.baseUrl: "/casita-aurora"`. Ver también @AGENTS.md (reglas generales de Expo).
 
-## Pantallas (5 tabs en `src/app/(tabs)/`)
+## Pantallas (6 tabs en `src/app/(tabs)/`)
 
-1. **Resumen** (`index.tsx`): frase motivacional del día (`src/datos/frases.ts`), presupuesto total, cuánto se gastó (materiales + mano de obra), saldo, dinero enviado, acceso a **Resumen de obra** (`/resumen-obra`: estadísticas de todo y exportación a PDF/HTML/CSV con `src/datos/resumenObra.ts` y `exportar.ts`) y tipos de cambio. Equivale a la hoja "Resumen".
+1. **Resumen** (`index.tsx`): frase motivacional del día (`src/datos/frases.ts`), presupuesto total, cuánto se gastó (materiales + mano de obra), saldo (enviado − pagado: las changas sin pagar cuentan en el gasto pero no se descuentan del saldo), dinero enviado, **fotos de la obra** (`/fotos` galería por mes y etapa, `/foto?id=` ver/editar/borrar), acceso a **Resumen de obra** (`/resumen-obra`: estadísticas de todo y exportación a PDF/HTML/CSV con `src/datos/resumenObra.ts` y `exportar.ts`) y tipos de cambio. Equivale a la hoja "Resumen".
 2. **Gastos** (`gastos.tsx`): compras de materiales (hoja "Materiales"). Los montos se cargan normalmente en ARS.
 3. **Horas** (`horas.tsx`): jornadas de trabajo, propias (sin costo) y changas (hoja "Horas de trabajo"). Cada jornada tiene etapa (por defecto la etapa actual), modalidad (por horas, día completo o medio día con el precio de `datos.jornal`, editable en `/jornal`) y estado de pago. Arriba, `TarjetaFichaje`: fichar entrada/salida con descansos en el mismo reloj (no cuentan como horas); los fichajes viven en `datos.fichajes` y al terminar abren `/hora?fichaje=...` con las horas calculadas. Debajo, `TarjetaPorPagar`: changas pendientes por persona con "Marcar pagado". En `/hora` también se puede cargar una jornada ya hecha con horario de entrada/salida y descanso.
 4. **Transferencias** (`transferencias.tsx`): dinero enviado a Papá/Mamá: cuánto salió, cuánto llegó y para qué (hoja "Transferencias").
 5. **Etapas** (`etapas.tsx`): lista de materiales por etapa. Etapas ordenables (sin fechas), con subtotal, % del total, acumulado, imprevistos (% editable), avance comprado vs. pendiente, tareas hechas y la **etapa actual** (`datos.etapa_actual_id`, marcada "En curso"; es la etapa por defecto de jornadas y gastos nuevos). Tocar una etapa abre `/etapa?id=...` con "Marcar como etapa actual", el checklist de tareas (`datos.tareas`, editables en `/tarea`; al terminar todas las de la etapa actual propone pasar a la siguiente), el trabajo hecho en la etapa, sus materiales agrupados y el casillero de comprado: al marcarlo pregunta si se añade a gastos y abre `/gasto?material=...` precargado (el monto pagado se escribe a mano, nunca cantidad × precio).
+
+6. **Tareas** (`tareas.tsx`): todos los pasos hasta terminar la casa (`datos.tareas`, con etapa opcional y prioridad Alta/Media/Baja). Arriba "Lo próximo" (primera pendiente según `ordenarTareas` de `src/datos/tareas.ts`: etapa más temprana y, dentro de ella, prioridad más alta); vista por etapa o por prioridad; las hechas se ocultan. Se editan en `/tarea`.
+
+**Fotos**: `src/datos/fotos.ts` achica cada imagen (JPEG de 1600 px) y la sube como archivo al repo privado (`fotos/AAAA-MM/<id>.jpg`, con `subirArchivo`/`descargarArchivo`/`borrarArchivo` de `github.ts`); `datos.fotos` guarda fecha, etapa, descripción y ruta. Las imágenes se descargan con el token (no son públicas) y se cachean en memoria. Componentes en `src/componentes/fotos.tsx` (`ImagenFoto`, `HileraFotos`, `useSubirFotos`).
 
 **Gastos y etapas están conectados**: un material comprado y vinculado a un gasto (`gasto_id`) cuenta en la etapa lo pagado realmente (convertido a USD) en vez del estimado; los gastos de una etapa que no están vinculados a ningún material aparecen en "Otros gastos de esta etapa" y también suman. En el formulario de gasto, "Material de la lista" permite vincular/desvincular. El subtotal de etapa es "proyectado" (pagado + estimado de lo pendiente + otros gastos) y se compara con el estimado original de la lista.
 
@@ -24,7 +28,7 @@ Etapas y materiales son 100% editables desde la app: **no hardcodear etapas, mat
 
 ## Código
 
-- `src/datos/tipos.ts`: estructura de `datos.json` (`BaseDatos` v4: etapas, etapa_actual_id, materiales, tareas, imprevistos_porcentaje, gastos, horas_trabajo, transferencias, tipos_cambio, cotizacion, jornal, fichajes) y listas de valores permitidos (hoja "Config").
+- `src/datos/tipos.ts`: estructura de `datos.json` (`BaseDatos` v5: etapas, etapa_actual_id, materiales, tareas, fotos, imprevistos_porcentaje, gastos, horas_trabajo, transferencias, tipos_cambio, cotizacion, jornal, fichajes) y listas de valores permitidos (hoja "Config").
 - `src/datos/cotizaciones.ts` + `src/componentes/useCotizacionDiaria.ts`: si `cotizacion.automatica`, una vez por día al abrir la app trae el dólar (dolarapi.com, blue/oficial/MEP, precio de venta) y cruza EUR y NOK con open.er-api.com. Se configura en `/tipos-cambio`.
 - `src/datos/migracion.ts`: `normalizarDatos` lleva cualquier versión (v1 o campos faltantes) al formato actual; se aplica al leer de GitHub y de la copia local. Si cambia el esquema, subir `version` y agregar la conversión acá.
 - `src/datos/github.ts`: leer y escribir `datos.json` (base64 UTF-8, `sha` para evitar pisar cambios).

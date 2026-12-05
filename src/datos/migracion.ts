@@ -1,6 +1,6 @@
-// Lleva cualquier versión de datos.json (o de la copia local) al formato actual (v4).
+// Lleva cualquier versión de datos.json (o de la copia local) al formato actual (v5).
 import { nuevoId } from './formato';
-import type { BaseDatos, BaseDatosV1, Fichaje, HoraTrabajo, MaterialLista } from './tipos';
+import type { BaseDatos, BaseDatosV1, Fichaje, HoraTrabajo, MaterialLista, Tarea } from './tipos';
 
 // v2 guardaba el precio estimado siempre en USD (precio_unitario_usd); v3 guarda precio + moneda.
 type MaterialGuardado = Partial<MaterialLista> & { precio_unitario_usd?: number | null };
@@ -28,26 +28,33 @@ function normalizarFichaje(f: Partial<Fichaje>): Fichaje {
   return { ...(f as Fichaje), descansos: f.descansos ?? [] };
 }
 
+// v4 no tenía prioridad en las tareas.
+function normalizarTarea(t: Partial<Tarea>): Tarea {
+  return { ...(t as Tarea), etapa_id: t.etapa_id ?? null, prioridad: t.prioridad ?? 'Media' };
+}
+
 export function normalizarDatos(crudo: unknown): BaseDatos {
   const d = crudo as Partial<BaseDatos> | BaseDatosV1;
 
   // v1 tenía categorías con presupuesto fijo; pasan a ser etapas sin materiales.
   const v1 = d.version === 1 ? (d as BaseDatosV1) : null;
-  const v = (v1 ? {} : d) as Omit<Partial<BaseDatos>, 'materiales' | 'horas_trabajo' | 'fichajes'> & {
+  const v = (v1 ? {} : d) as Omit<Partial<BaseDatos>, 'materiales' | 'horas_trabajo' | 'fichajes' | 'tareas'> & {
     materiales?: MaterialGuardado[];
+    tareas?: Partial<Tarea>[];
     horas_trabajo?: Partial<HoraTrabajo>[];
     fichajes?: Partial<Fichaje>[];
   };
 
   // Campos faltantes (archivo editado a mano o versión anterior) toman valores por defecto.
   return {
-    version: 4,
+    version: 5,
     etapas: v1
       ? v1.presupuesto_categorias.filter((c) => !c.es_imprevistos).map((c) => ({ id: nuevoId(), nombre: c.nombre, notas: null }))
       : (v.etapas ?? []),
     etapa_actual_id: v.etapa_actual_id ?? null,
     materiales: (v.materiales ?? []).map(normalizarMaterial),
-    tareas: v.tareas ?? [],
+    tareas: (v.tareas ?? []).map(normalizarTarea),
+    fotos: v.fotos ?? [],
     imprevistos_porcentaje: v.imprevistos_porcentaje ?? 10,
     gastos: v1?.gastos ?? v.gastos ?? [],
     horas_trabajo: (v1?.horas_trabajo ?? v.horas_trabajo ?? []).map(normalizarHora),
