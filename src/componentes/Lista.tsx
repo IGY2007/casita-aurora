@@ -34,11 +34,12 @@ interface PropsLista {
   items: ItemLista[];
   textoVacio: string;
   iconoVacio: NombreIcono;
+  etiquetaBoton: string; // texto del botón flotante, ej. "Cargar compra"
   // Contenido extra arriba de la lista (ej. el fichaje en Horas)
   cabecera?: ReactNode;
 }
 
-export function Lista({ titulo, formulario, items, textoVacio, iconoVacio, cabecera }: PropsLista) {
+export function Lista({ titulo, formulario, items, textoVacio, iconoVacio, etiquetaBoton, cabecera }: PropsLista) {
   const { datos } = useDatos();
   const margenes = useSafeAreaInsets();
   const tipos = datos?.tipos_cambio ?? [];
@@ -66,7 +67,7 @@ export function Lista({ titulo, formulario, items, textoVacio, iconoVacio, cabec
           <Tarjeta estilo={{ alignItems: 'center', paddingVertical: espacio(10), gap: espacio(3) }}>
             <Ionicons name={iconoVacio} size={44} color={colores.textoTenue} />
             <Text style={texto.secundario}>{textoVacio}</Text>
-            <Text style={[texto.secundario, { fontSize: 13 }]}>Tocá el botón + para agregar.</Text>
+            <Text style={[texto.secundario, { fontSize: 13 }]}>Tocá “{etiquetaBoton}” abajo para empezar.</Text>
           </Tarjeta>
         )}
 
@@ -101,7 +102,7 @@ export function Lista({ titulo, formulario, items, textoVacio, iconoVacio, cabec
           <Text style={[texto.secundario, { fontSize: 12 }]}>* Hay montos en otra moneda sin tipo de cambio cargado; no se suman.</Text>
         )}
       </ScrollView>
-      <BotonFlotante etiqueta="Agregar" onPress={() => router.push(formulario)} />
+      <BotonFlotante etiqueta={etiquetaBoton} onPress={() => router.push(formulario)} />
     </View>
   );
 }

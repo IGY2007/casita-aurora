@@ -41,6 +41,23 @@ export function Seccion({ titulo, children, retraso }: { titulo?: string; childr
   );
 }
 
+// Campos opcionales plegados: el formulario muestra solo lo esencial y el resto aparece al tocar.
+export function MasOpciones({ titulo = 'Más detalles (opcional)', inicialAbierto = false, children }: { titulo?: string; inicialAbierto?: boolean; children: ReactNode }) {
+  const [abierto, setAbierto] = useState(inicialAbierto);
+  return (
+    <View style={{ gap: espacio(4) }}>
+      <Tactil
+        onPress={() => setAbierto((a) => !a)}
+        estilo={{ flexDirection: 'row', alignItems: 'center', gap: espacio(2), paddingVertical: espacio(2), borderTopWidth: 1, borderColor: colores.borde }}
+      >
+        <Ionicons name={abierto ? 'chevron-up' : 'chevron-down'} size={18} color={colores.acento} />
+        <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colores.acento }}>{titulo}</Text>
+      </Tactil>
+      {abierto && children}
+    </View>
+  );
+}
+
 interface PropsCampo {
   etiqueta: string;
   valor: string;
@@ -133,9 +150,10 @@ interface PropsAcciones {
   onGuardar: () => void;
   // Solo al editar un registro existente.
   onEliminar?: () => void;
+  textoGuardar?: string; // por defecto "Guardar"
 }
 
-export function Acciones({ guardando, error, onGuardar, onEliminar }: PropsAcciones) {
+export function Acciones({ guardando, error, onGuardar, onEliminar, textoGuardar = 'Guardar' }: PropsAcciones) {
   // Eliminar pide un segundo toque: Alert/confirm no son confiables en la versión web.
   const [confirmando, setConfirmando] = useState(false);
 
@@ -169,7 +187,7 @@ export function Acciones({ guardando, error, onGuardar, onEliminar }: PropsAccio
           </View>
         )}
         <View style={{ flex: 2 }}>
-          <BotonTactil titulo={guardando ? 'Guardando…' : 'Guardar'} icono="checkmark" cargando={guardando} onPress={onGuardar} />
+          <BotonTactil titulo={guardando ? 'Un momento…' : textoGuardar} icono="checkmark" cargando={guardando} onPress={onGuardar} />
         </View>
       </View>
     </View>

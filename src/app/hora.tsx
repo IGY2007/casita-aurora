@@ -7,9 +7,10 @@ import { Text, View } from 'react-native';
 
 import { Tactil } from '@/componentes/BotonTactil';
 import { CampoFecha } from '@/componentes/CampoFecha';
-import { Acciones, Campo, Formulario, Opciones, Seccion } from '@/componentes/formulario';
+import { Acciones, Campo, Formulario, MasOpciones, Opciones, Seccion } from '@/componentes/formulario';
 import { useGuardado } from '@/componentes/useGuardado';
 import { msDescanso, msTrabajados } from '@/datos/calculos';
+import { leerPreferencias } from '@/datos/almacenamientoLocal';
 import { useDatos } from '@/datos/DatosProvider';
 import { esFechaValida, formatoMoneda, horaCorta, hoyISO, nuevoId, numeroATexto, parsearNumero, simboloMoneda, textoONull } from '@/datos/formato';
 import {
@@ -55,7 +56,8 @@ export default function FormularioHora() {
   const horasFichadas = fichaje ? Math.round((msTrabajados(fichaje) / 3600000) * 100) / 100 : null;
 
   const [fecha, setFecha] = useState(existente?.fecha ?? (fichaje ? hoyISO(new Date(fichaje.inicio)) : hoyISO()));
-  const [persona, setPersona] = useState<Persona | null>(existente?.persona ?? fichaje?.persona ?? null);
+  // Una jornada nueva viene con la persona que usa este celular.
+  const [persona, setPersona] = useState<Persona | null>(existente?.persona ?? fichaje?.persona ?? leerPreferencias().persona ?? null);
   const [tipo, setTipo] = useState<TipoHora | null>(existente?.tipo ?? 'Changa / contratado');
   // Por defecto, la etapa en la que se está trabajando ahora.
   const etapaInicial = etapas.find((e) => e.id === (existente ? existente.etapa_id : datos?.etapa_actual_id));
@@ -154,19 +156,21 @@ export default function FormularioHora() {
       <Stack.Screen options={{ title: existente ? 'Editar jornada' : 'Nueva jornada' }} />
       <Seccion titulo="¿Quién trabajó?">
         <Opciones etiqueta="Persona" opciones={PERSONAS} valor={persona} onCambio={setPersona} />
-        <Opciones etiqueta="Tipo" opciones={TIPOS_HORA} valor={tipo} onCambio={setTipo} />
         <CampoFecha etiqueta="Fecha" valor={fecha} onCambio={setFecha} />
+        <Opciones etiqueta="Tipo" opciones={TIPOS_HORA} valor={tipo} onCambio={setTipo} />
       </Seccion>
       <Seccion titulo="Trabajo" retraso={60}>
+        <Campo etiqueta="Horas trabajadas" valor={horas} onCambio={setHoras} teclado="decimal-pad" placeholder="Ej: 8 o 7,5" />
+        <MasOpciones titulo="Calcular con la hora de entrada y salida" inicialAbierto={Boolean(fichaje)}>
+          <View style={{ flexDirection: 'row', gap: espacio(3) }}>
+            <CampoFecha tipo="time" etiqueta="Entrada" valor={entrada} onCambio={(v) => cambiarHorario(v, salida, descanso)} />
+            <CampoFecha tipo="time" etiqueta="Salida" valor={salida} onCambio={(v) => cambiarHorario(entrada, v, descanso)} />
+          </View>
+          <Campo etiqueta="Descanso (minutos)" valor={descanso} onCambio={(v) => cambiarHorario(entrada, salida, v)} teclado="number-pad" placeholder="0" />
+          <Text style={[texto.secundario, { fontSize: 13 }]}>Las horas trabajadas se calculan solas.</Text>
+        </MasOpciones>
         {etapas.length > 0 && <Opciones etiqueta="Etapa de obra" opciones={etapas.map((e) => e.nombre)} valor={etapa} onCambio={setEtapa} opcional />}
-        <Campo etiqueta="Tarea" valor={tarea} onCambio={setTarea} placeholder="Ej: Nivelación y limpieza" />
-        <Text style={texto.etiqueta}>Horario (opcional)</Text>
-        <View style={{ flexDirection: 'row', gap: espacio(3) }}>
-          <CampoFecha tipo="time" etiqueta="Entrada" valor={entrada} onCambio={(v) => cambiarHorario(v, salida, descanso)} />
-          <CampoFecha tipo="time" etiqueta="Salida" valor={salida} onCambio={(v) => cambiarHorario(entrada, v, descanso)} />
-        </View>
-        <Campo etiqueta="Descanso (minutos)" valor={descanso} onCambio={(v) => cambiarHorario(entrada, salida, v)} teclado="number-pad" placeholder="0" />
-        <Campo etiqueta="Horas trabajadas" valor={horas} onCambio={setHoras} teclado="decimal-pad" placeholder="0" />
+        <Campo etiqueta="¿Qué se hizo? (opcional)" valor={tarea} onCambio={setTarea} placeholder="Ej: Nivelación y limpieza" />
       </Seccion>
       {!esPropio && (
         <Seccion titulo="Pago" retraso={120}>
@@ -181,12 +185,18 @@ export default function FormularioHora() {
           )}
           <Campo etiqueta="Costo de la jornada" valor={costo} onCambio={setCosto} teclado="decimal-pad" placeholder="0" prefijo={simboloMoneda(moneda)} />
           <Opciones etiqueta="Moneda" opciones={MONEDAS} valor={moneda} onCambio={setMoneda} />
-          {!porJornal && <Campo etiqueta="Tarifa por hora" valor={tarifa} onCambio={setTarifa} teclado="decimal-pad" placeholder="Opcional" />}
           <Opciones etiqueta="¿Está pagada?" opciones={ESTADOS_PAGO} valor={estadoPago} onCambio={setEstadoPago} />
+          {!porJornal && (
+            <MasOpciones titulo="Tarifa por hora (opcional)" inicialAbierto={Boolean(existente?.tarifa_hora)}>
+              <Campo etiqueta="Tarifa por hora" valor={tarifa} onCambio={setTarifa} teclado="decimal-pad" placeholder="Opcional" />
+            </MasOpciones>
+          )}
         </Seccion>
       )}
       <Seccion retraso={180}>
-        <Campo etiqueta="Observaciones" valor={observaciones} onCambio={setObservaciones} placeholder="Opcional" multilinea />
+        <MasOpciones titulo="Observaciones (opcional)" inicialAbierto={observaciones.trim() !== ''}>
+          <Campo etiqueta="Observaciones" valor={observaciones} onCambio={setObservaciones} placeholder="Opcional" multilinea />
+        </MasOpciones>
       </Seccion>
     </Formulario>
   );

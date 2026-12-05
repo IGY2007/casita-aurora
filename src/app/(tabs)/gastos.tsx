@@ -16,5 +16,5 @@ export default function PantallaGastos() {
     detalleMonto: g.estado ?? undefined,
   }));
 
-  return <Lista titulo="Gastos" formulario="/gasto" items={items} textoVacio="Todavía no hay gastos." iconoVacio="receipt-outline" />;
+  return <Lista titulo="Gastos" formulario="/gasto" items={items} textoVacio="Todavía no hay gastos." iconoVacio="receipt-outline" etiquetaBoton="Cargar compra" />;
 }

@@ -24,6 +24,7 @@ export default function PantallaTransferencias() {
     <Lista
       titulo="Transferencias"
       formulario="/transferencia"
+      etiquetaBoton="Cargar envío"
       items={items}
       textoVacio="Todavía no hay transferencias."
       iconoVacio="paper-plane-outline"

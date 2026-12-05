@@ -7,6 +7,7 @@ import { AnimacionInicio } from '@/componentes/AnimacionInicio';
 import { AvisoProvider } from '@/componentes/Aviso';
 import { BotonTactil } from '@/componentes/BotonTactil';
 import { PantallaConexion } from '@/componentes/PantallaConexion';
+import { TourProvider } from '@/componentes/Tour';
 import { DatosProvider, useDatos } from '@/datos/DatosProvider';
 import { colores, espacio, texto } from '@/tema';
 
@@ -33,30 +34,33 @@ function Contenido() {
   }
 
   return (
-    <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: colores.tarjeta },
-        headerTintColor: colores.texto,
-        headerTitleStyle: { fontWeight: '600' },
-        headerShadowVisible: false,
-        contentStyle: { backgroundColor: colores.fondo },
-      }}
-    >
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="etapa" options={{ title: 'Etapa' }} />
-      <Stack.Screen name="gasto" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="hora" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="transferencia" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="material" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="etapa-editar" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="imprevistos" options={{ presentation: 'modal', title: 'Imprevistos' }} />
-      <Stack.Screen name="tipos-cambio" options={{ presentation: 'modal', title: 'Tipos de cambio' }} />
-      <Stack.Screen name="tarea" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="jornal" options={{ presentation: 'modal', title: 'Precio del jornal' }} />
-      <Stack.Screen name="resumen-obra" options={{ title: 'Resumen de obra' }} />
-      <Stack.Screen name="fotos" options={{ title: 'Fotos de la obra' }} />
-      <Stack.Screen name="foto" options={{ title: 'Foto de la obra' }} />
-    </Stack>
+    <TourProvider>
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: colores.tarjeta },
+          headerTintColor: colores.texto,
+          headerTitleStyle: { fontWeight: '600' },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: colores.fondo },
+        }}
+      >
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="etapa" options={{ title: 'Etapa' }} />
+        <Stack.Screen name="gasto" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="hora" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="transferencia" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="material" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="etapa-editar" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="imprevistos" options={{ presentation: 'modal', title: 'Imprevistos' }} />
+        <Stack.Screen name="tipos-cambio" options={{ presentation: 'modal', title: 'Tipos de cambio' }} />
+        <Stack.Screen name="tarea" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="jornal" options={{ presentation: 'modal', title: 'Precio del jornal' }} />
+        <Stack.Screen name="resumen-obra" options={{ title: 'Resumen de obra' }} />
+        <Stack.Screen name="fotos" options={{ title: 'Fotos de la obra' }} />
+        <Stack.Screen name="foto" options={{ title: 'Foto de la obra' }} />
+        <Stack.Screen name="invitar" options={{ presentation: 'modal', title: 'Invitar a otra persona' }} />
+      </Stack>
+    </TourProvider>
   );
 }
 

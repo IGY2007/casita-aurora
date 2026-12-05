@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Text, View } from 'react-native';
 
+import { guardarPreferencias, leerPreferencias } from '@/datos/almacenamientoLocal';
 import { enDescanso, msDescanso, msTrabajados } from '@/datos/calculos';
 import { useDatos } from '@/datos/DatosProvider';
 import { duracion, horaCorta, nuevoId } from '@/datos/formato';
@@ -65,7 +66,8 @@ function PuntoEnVivo() {
 export function TarjetaFichaje() {
   const { datos, guardar } = useDatos();
   const avisar = useAviso();
-  const [persona, setPersona] = useState<Persona | null>(null);
+  // Este celular recuerda quién lo usa: la próxima vez ya aparece elegido.
+  const [persona, setPersona] = useState<Persona | null>(() => leerPreferencias().persona ?? null);
   const [descartando, setDescartando] = useState<Fichaje | null>(null);
   const fichajes = datos?.fichajes ?? [];
   const ahora = useAhora(fichajes.some((f) => f.fin === null));
@@ -79,6 +81,7 @@ export function TarjetaFichaje() {
 
   function empezar() {
     if (!persona) return;
+    guardarPreferencias({ persona });
     const nuevo: Fichaje = { id: nuevoId(), persona, inicio: new Date().toISOString(), fin: null, descansos: [] };
     setPersona(null);
     guardar((d) => ({ ...d, fichajes: [...d.fichajes, nuevo] }), `Entrada: ${nuevo.persona}`).catch(avisarError);
@@ -193,8 +196,14 @@ export function TarjetaFichaje() {
 
       {libres.length > 0 && (
         <View style={{ gap: espacio(3) }}>
-          <Opciones etiqueta="¿Quién empieza?" opciones={libres} valor={persona} onCambio={setPersona} />
-          <BotonTactil titulo="Empezar jornada" icono="play" deshabilitado={!persona} onPress={empezar} />
+          <Opciones etiqueta="¿Quién empieza?" opciones={libres} valor={persona && libres.includes(persona) ? persona : null} onCambio={setPersona} />
+          <BotonTactil
+            titulo={persona && libres.includes(persona) ? `Empezar jornada de ${persona}` : 'Elegí quién empieza'}
+            icono="play"
+            variante="acento"
+            deshabilitado={!persona || !libres.includes(persona)}
+            onPress={empezar}
+          />
         </View>
       )}
 

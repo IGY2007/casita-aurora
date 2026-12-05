@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { CampoFecha } from '@/componentes/CampoFecha';
-import { Acciones, Campo, Formulario, Opciones, Seccion } from '@/componentes/formulario';
+import { Acciones, Campo, Formulario, MasOpciones, Opciones, Seccion } from '@/componentes/formulario';
 import { Tarjeta } from '@/componentes/Tarjeta';
 import { useGuardado } from '@/componentes/useGuardado';
 import { totalMaterial, totalMaterialUSD } from '@/datos/calculos';
@@ -45,6 +45,17 @@ export default function FormularioGasto() {
   const vinculadoAntes = existente ? datos?.materiales.find((m) => m.gasto_id === existente.id) : undefined;
   const [materialId, setMaterialId] = useState<string | null>(vinculadoAntes?.id ?? desdeLista?.id ?? null);
   const { guardando, error, setError, ejecutar } = useGuardado('/gastos');
+  // Los detalles opcionales arrancan abiertos si el gasto ya tiene alguno (o viene de la lista).
+  const conDetalles = Boolean(
+    desdeLista ||
+      vinculadoAntes ||
+      (existente?.cantidad ?? null) !== null ||
+      existente?.proveedor ||
+      existente?.precio_unitario ||
+      existente?.estado ||
+      existente?.descripcion ||
+      existente?.notas,
+  );
 
   // Materiales de la etapa elegida que se pueden vincular: los "a comprar" sin otro gasto ya vinculado.
   const idsGastos = new Set((datos?.gastos ?? []).map((g) => g.id));
@@ -64,7 +75,7 @@ export default function FormularioGasto() {
   function guardar() {
     const montoNum = parsearNumero(monto);
     if (!esFechaValida(fecha)) return setError('Elegí una fecha válida.');
-    if (!categoria) return setError('Elegí una categoría.');
+    if (!categoria) return setError('Elegí la etapa.');
     if (!material.trim()) return setError('Escribí qué material compraste.');
     if (montoNum === null) return setError('Escribí el monto pagado (por ejemplo 248.000).');
     if (!moneda) return setError('Elegí la moneda.');
@@ -136,43 +147,41 @@ export default function FormularioGasto() {
       )}
       <Seccion titulo="¿Qué compraste?">
         <Campo etiqueta="Material" valor={material} onCambio={setMaterial} placeholder="Ej: Hormigón H21" />
-        <Opciones etiqueta="Categoría" opciones={categorias} valor={categoria} onCambio={setCategoria} />
-        {vinculables.length > 0 && (
-          <View style={{ gap: espacio(2) }}>
-            <Opciones
-              etiqueta="Material de la lista"
-              opciones={vinculables.map(etiquetaMaterial)}
-              valor={materialVinculado ? etiquetaMaterial(materialVinculado) : null}
-              onCambio={(e) => setMaterialId(vinculables.find((m) => etiquetaMaterial(m) === e)?.id ?? null)}
-              opcional
-            />
-            <Text style={[texto.secundario, { fontSize: 12 }]}>
-              {materialVinculado
-                ? `En la etapa, ${materialVinculado.nombre} va a contar lo que pagaste en lugar del precio estimado.`
-                : 'Opcional: si corresponde a un material de la lista, elegilo. Si no, el gasto igual suma en la etapa como "otro gasto".'}
-            </Text>
-          </View>
-        )}
-        <CampoFecha etiqueta="Fecha" valor={fecha} onCambio={setFecha} />
-      </Seccion>
-      <Seccion titulo="Pago" retraso={60}>
-        <Campo etiqueta="Monto pagado" valor={monto} onCambio={setMonto} teclado="decimal-pad" placeholder="0" prefijo={simboloMoneda(moneda)} />
+        <Campo etiqueta="¿Cuánto pagaste?" valor={monto} onCambio={setMonto} teclado="decimal-pad" placeholder="0" prefijo={simboloMoneda(moneda)} />
         <Opciones etiqueta="Moneda" opciones={MONEDAS} valor={moneda} onCambio={setMoneda} />
-        <Campo etiqueta="Precio unitario" valor={precioUnitario} onCambio={setPrecioUnitario} teclado="decimal-pad" placeholder="Opcional" prefijo={simboloMoneda(moneda)} />
-        <Campo etiqueta="Proveedor" valor={proveedor} onCambio={setProveedor} placeholder="Opcional" />
-        <Opciones etiqueta="Estado" opciones={ESTADOS_GASTO} valor={estado} onCambio={setEstado} opcional />
-      </Seccion>
-      <Seccion titulo="Detalle" retraso={120}>
-        <Campo etiqueta="Cantidad" valor={cantidad} onCambio={setCantidad} teclado="decimal-pad" placeholder="Opcional" />
-        <Campo etiqueta="Unidad" valor={unidad} onCambio={setUnidad} placeholder="Opcional" />
-        <Opciones
-          opciones={UNIDADES_SUGERIDAS}
-          valor={(UNIDADES_SUGERIDAS as readonly string[]).includes(unidad) ? (unidad as (typeof UNIDADES_SUGERIDAS)[number]) : null}
-          onCambio={(u) => setUnidad(u ?? '')}
-          opcional
-        />
-        <Campo etiqueta="Descripción" valor={descripcion} onCambio={setDescripcion} placeholder="Opcional" />
-        <Campo etiqueta="Notas" valor={notas} onCambio={setNotas} placeholder="Opcional" multilinea />
+        <Opciones etiqueta="Etapa" opciones={categorias} valor={categoria} onCambio={setCategoria} />
+        <CampoFecha etiqueta="Fecha" valor={fecha} onCambio={setFecha} />
+        <MasOpciones inicialAbierto={conDetalles}>
+          {vinculables.length > 0 && (
+            <View style={{ gap: espacio(2) }}>
+              <Opciones
+                etiqueta="Material de la lista"
+                opciones={vinculables.map(etiquetaMaterial)}
+                valor={materialVinculado ? etiquetaMaterial(materialVinculado) : null}
+                onCambio={(e) => setMaterialId(vinculables.find((m) => etiquetaMaterial(m) === e)?.id ?? null)}
+                opcional
+              />
+              <Text style={[texto.secundario, { fontSize: 12 }]}>
+                {materialVinculado
+                  ? `En la etapa, ${materialVinculado.nombre} va a contar lo que pagaste en lugar del precio estimado.`
+                  : 'Si corresponde a un material de la lista, elegilo. Si no, el gasto igual suma en la etapa como "otro gasto".'}
+              </Text>
+            </View>
+          )}
+          <Campo etiqueta="Cantidad" valor={cantidad} onCambio={setCantidad} teclado="decimal-pad" placeholder="Opcional" />
+          <Campo etiqueta="Unidad" valor={unidad} onCambio={setUnidad} placeholder="Opcional" />
+          <Opciones
+            opciones={UNIDADES_SUGERIDAS}
+            valor={(UNIDADES_SUGERIDAS as readonly string[]).includes(unidad) ? (unidad as (typeof UNIDADES_SUGERIDAS)[number]) : null}
+            onCambio={(u) => setUnidad(u ?? '')}
+            opcional
+          />
+          <Campo etiqueta="Precio unitario" valor={precioUnitario} onCambio={setPrecioUnitario} teclado="decimal-pad" placeholder="Opcional" prefijo={simboloMoneda(moneda)} />
+          <Campo etiqueta="Proveedor" valor={proveedor} onCambio={setProveedor} placeholder="Opcional" />
+          <Opciones etiqueta="Estado" opciones={ESTADOS_GASTO} valor={estado} onCambio={setEstado} opcional />
+          <Campo etiqueta="Descripción" valor={descripcion} onCambio={setDescripcion} placeholder="Opcional" />
+          <Campo etiqueta="Notas" valor={notas} onCambio={setNotas} placeholder="Opcional" multilinea />
+        </MasOpciones>
       </Seccion>
     </Formulario>
   );

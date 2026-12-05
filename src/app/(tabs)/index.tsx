@@ -1,4 +1,5 @@
-// Resumen: gasto total, avance del presupuesto, dinero enviado y tipos de cambio (hoja "Resumen" del Excel).
+// Inicio: accesos grandes para lo de todos los días (fichar, cargar compra, sacar fotos, tareas), lo próximo
+// por hacer, y debajo el resumen de la hoja "Resumen" del Excel: gasto total, presupuesto, envíos y tipos de cambio.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Image, ScrollView, Text, View } from 'react-native';
@@ -7,11 +8,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BarraProgreso } from '@/componentes/BarraProgreso';
 import { BotonTactil, Tactil } from '@/componentes/BotonTactil';
 import { Encabezado } from '@/componentes/Encabezado';
-import { HileraFotos } from '@/componentes/fotos';
+import { AvisoSubida, HileraFotos, useSubirFotos } from '@/componentes/fotos';
+import type { NombreIcono } from '@/componentes/FilaRegistro';
+import { useTour } from '@/componentes/Tour';
 import { Tarjeta } from '@/componentes/Tarjeta';
 import { calcularResumen, usdAARS, type Total } from '@/datos/calculos';
 import { useDatos } from '@/datos/DatosProvider';
 import { fraseDelDia } from '@/datos/frases';
+import { proximaTarea } from '@/datos/tareas';
 import { NOMBRES_CASA_DOLAR } from '@/datos/tipos';
 import { fechaCorta, formatoMoneda, numeroATexto } from '@/datos/formato';
 import { colores, espacio, radios, texto } from '@/tema';
@@ -34,10 +38,52 @@ function Dato({ etiqueta, valor, detalle, color, retraso }: { etiqueta: string; 
   );
 }
 
+// Botón grande de acceso rápido (dos por fila).
+function Acceso({ icono, titulo, detalle, destacado, onPress }: { icono: NombreIcono; titulo: string; detalle: string; destacado?: boolean; onPress: () => void }) {
+  return (
+    <Tactil onPress={onPress} estiloContenedor={{ flexBasis: '47%', flexGrow: 1 }}>
+      <Tarjeta estilo={{ minHeight: 112, gap: espacio(2), backgroundColor: destacado ? colores.acento : colores.tarjeta }}>
+        <View
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: 22,
+            backgroundColor: destacado ? 'rgba(255,255,255,0.25)' : colores.acentoSuave,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Ionicons name={icono} size={24} color={destacado ? '#FFFFFF' : colores.acento} />
+        </View>
+        <Text style={[texto.subtitulo, destacado ? { color: '#FFFFFF' } : null]}>{titulo}</Text>
+        <Text style={[texto.secundario, { fontSize: 13 }, destacado ? { color: '#FFFFFF' } : null]} numberOfLines={2}>
+          {detalle}
+        </Text>
+      </Tarjeta>
+    </Tactil>
+  );
+}
+
+function Enlace({ icono, titulo, onPress }: { icono: NombreIcono; titulo: string; onPress: () => void }) {
+  return (
+    <Tactil onPress={onPress} estilo={{ flexDirection: 'row', alignItems: 'center', gap: espacio(3), paddingVertical: espacio(3) }}>
+      <Ionicons name={icono} size={20} color={colores.textoSecundario} />
+      <Text style={[texto.cuerpo, { flex: 1, fontSize: 15 }]}>{titulo}</Text>
+      <Ionicons name="chevron-forward" size={18} color={colores.textoTenue} />
+    </Tactil>
+  );
+}
+
 export default function PantallaResumen() {
   const { datos, sinConexion, recargar, estado } = useDatos();
   const margenes = useSafeAreaInsets();
+  const { empezar: verGuia } = useTour();
+  const { elegir: sacarFotos, progreso, selector } = useSubirFotos(datos?.etapa_actual_id ?? null);
   if (!datos) return null;
+
+  const enCurso = datos.fichajes.find((f) => f.fin === null);
+  const proxima = proximaTarea(datos);
+  const pendientes = datos.tareas.filter((t) => !t.hecha).length;
 
   const r = calcularResumen(datos);
   const presupuestoARS = usdAARS(r.presupuestoUSD, datos.tipos_cambio);
@@ -53,17 +99,51 @@ export default function PantallaResumen() {
         subtitulo="Control de obra · Bariloche"
         izquierda={<Image source={logo} style={{ width: 48, height: 48, borderRadius: 24 }} />}
         derecha={
-          <Tactil onPress={recargar} estilo={{ padding: espacio(2) }} deshabilitado={estado === 'cargando'}>
-            <Ionicons name="refresh" size={22} color={colores.texto} />
-          </Tactil>
+          <View style={{ flexDirection: 'row' }}>
+            <Tactil onPress={verGuia} estilo={{ padding: espacio(2) }}>
+              <Ionicons name="help-circle-outline" size={26} color={colores.texto} accessibilityLabel="Ver la guía de la app" />
+            </Tactil>
+            <Tactil onPress={recargar} estilo={{ padding: espacio(2) }} deshabilitado={estado === 'cargando'}>
+              <Ionicons name="refresh" size={24} color={colores.texto} accessibilityLabel="Actualizar" />
+            </Tactil>
+          </View>
         }
       />
+      {selector}
 
       {sinConexion && (
         <View style={{ flexDirection: 'row', gap: espacio(2), alignItems: 'center', backgroundColor: colores.advertenciaSuave, borderRadius: radios.campo, padding: espacio(3) }}>
           <Ionicons name="cloud-offline-outline" size={20} color={colores.advertencia} />
           <Text style={{ flex: 1, fontSize: 14, color: colores.texto }}>Sin conexión: estás viendo la última copia guardada.</Text>
         </View>
+      )}
+
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espacio(3) }}>
+        <Acceso
+          icono={enCurso ? 'timer' : 'play-circle-outline'}
+          titulo="Fichar jornada"
+          detalle={enCurso ? `${enCurso.persona} está trabajando` : 'Empezar o terminar el día'}
+          destacado={Boolean(enCurso)}
+          onPress={() => router.navigate('/horas')}
+        />
+        <Acceso icono="receipt-outline" titulo="Cargar compra" detalle="Anotar lo que se compró" onPress={() => router.push('/gasto')} />
+        <Acceso icono="camera-outline" titulo="Sacar fotos" detalle="Cómo va quedando la casa" onPress={sacarFotos} />
+        <Acceso icono="checkbox-outline" titulo="Tareas" detalle={pendientes ? `${pendientes} por hacer` : 'Ver qué hay que hacer'} onPress={() => router.navigate('/tareas')} />
+      </View>
+
+      <AvisoSubida progreso={progreso} />
+
+      {proxima && (
+        <Tactil onPress={() => router.navigate('/tareas')}>
+          <Tarjeta estilo={{ flexDirection: 'row', alignItems: 'center', gap: espacio(3), borderWidth: 2, borderColor: colores.acento }}>
+            <Ionicons name="flag-outline" size={22} color={colores.acento} />
+            <View style={{ flex: 1 }}>
+              <Text style={texto.etiqueta}>Lo próximo</Text>
+              <Text style={[texto.cuerpo, { fontWeight: '600' }]}>{proxima.texto}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={colores.textoTenue} />
+          </Tarjeta>
+        </Tactil>
       )}
 
       <Tarjeta estilo={{ flexDirection: 'row', gap: espacio(3), backgroundColor: colores.acentoSuave }}>
@@ -162,6 +242,12 @@ export default function PantallaResumen() {
           {datos.cotizacion.automatica ? `Se actualiza sola cada día · dólar ${NOMBRES_CASA_DOLAR[datos.cotizacion.dolar]}` : 'Cargados a mano'}
         </Text>
         <BotonTactil titulo="Cambiar" icono="create-outline" variante="secundario" onPress={() => router.push('/tipos-cambio')} />
+      </Tarjeta>
+
+      <Tarjeta retraso={380} estilo={{ paddingVertical: espacio(1) }}>
+        <Enlace icono="help-circle-outline" titulo="Ver la guía de la app" onPress={verGuia} />
+        <View style={{ height: 1, backgroundColor: colores.borde }} />
+        <Enlace icono="person-add-outline" titulo="Invitar a otra persona" onPress={() => router.push('/invitar')} />
       </Tarjeta>
 
       {hayIncompletos && (

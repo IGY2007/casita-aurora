@@ -36,6 +36,7 @@ export default function PantallaHoras() {
       items={items}
       textoVacio="Todavía no hay horas cargadas."
       iconoVacio="time-outline"
+      etiquetaBoton="Cargar jornada"
       cabecera={
         <View style={{ gap: espacio(4) }}>
           <TarjetaFichaje />
