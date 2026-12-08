@@ -8,7 +8,7 @@ import { ActivityIndicator, Image, Text, View, type DimensionValue } from 'react
 import { useDatos } from '@/datos/DatosProvider';
 import { subirFoto, urlFoto } from '@/datos/fotos';
 import type { Foto } from '@/datos/tipos';
-import { colores, espacio, radios, texto } from '@/tema';
+import { colores, espacio, radios, tam, texto } from '@/tema';
 
 import { useAviso } from './Aviso';
 import { Tactil } from './BotonTactil';
@@ -115,7 +115,7 @@ export function AvisoSubida({ progreso }: { progreso: { hechas: number; total: n
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: espacio(2), backgroundColor: colores.acentoSuave, borderRadius: radios.campo, padding: espacio(3) }}>
       <ActivityIndicator color={colores.acento} />
-      <Text style={[texto.cuerpo, { flex: 1, fontSize: 14 }]}>
+      <Text style={[texto.cuerpo, { flex: 1, fontSize: tam(14) }]}>
         Subiendo {Math.min(progreso.hechas + 1, progreso.total)} de {progreso.total}…
       </Text>
     </View>

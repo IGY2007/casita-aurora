@@ -5,7 +5,7 @@ import { useState } from 'react';
 
 import { ImagenFoto } from '@/componentes/fotos';
 import { CampoFecha } from '@/componentes/CampoFecha';
-import { Acciones, Campo, Formulario, Opciones, Seccion } from '@/componentes/formulario';
+import { Acciones, Campo, Formulario, Opciones, Seccion, Selector } from '@/componentes/formulario';
 import { useGuardado } from '@/componentes/useGuardado';
 import { useDatos } from '@/datos/DatosProvider';
 import { esFechaValida, textoONull } from '@/datos/formato';
@@ -46,7 +46,7 @@ export default function PantallaFoto() {
       <Seccion retraso={60}>
         <Campo etiqueta="Descripción" valor={descripcion} onCambio={setDescripcion} placeholder="Ej: Platea lista para el colado" multilinea />
         <CampoFecha etiqueta="Fecha" valor={fecha} onCambio={setFecha} />
-        {etapas.length > 0 && <Opciones etiqueta="Etapa" opciones={etapas.map((e) => e.nombre)} valor={etapa} onCambio={setEtapa} opcional />}
+        {etapas.length > 0 && <Selector etiqueta="Etapa" opciones={etapas.map((e) => e.nombre)} valor={etapa} onCambio={setEtapa} opcional textoVacio="Sin etapa" />}
       </Seccion>
     </Formulario>
   );

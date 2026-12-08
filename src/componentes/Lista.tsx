@@ -9,7 +9,7 @@ import { sumarARS } from '@/datos/calculos';
 import { useDatos } from '@/datos/DatosProvider';
 import { fechaCorta, formatoMoneda, mesYAnio } from '@/datos/formato';
 import type { Moneda } from '@/datos/tipos';
-import { colores, espacio, texto } from '@/tema';
+import { colores, espacio, tam, texto } from '@/tema';
 
 import { BotonFlotante } from './BotonFlotante';
 import { Encabezado } from './Encabezado';
@@ -37,9 +37,11 @@ interface PropsLista {
   etiquetaBoton: string; // texto del botón flotante, ej. "Cargar compra"
   // Contenido extra arriba de la lista (ej. el fichaje en Horas)
   cabecera?: ReactNode;
+  // Botón arriba a la derecha, al lado del título (ej. "Lista de compras" en Gastos)
+  accion?: ReactNode;
 }
 
-export function Lista({ titulo, formulario, items, textoVacio, iconoVacio, etiquetaBoton, cabecera }: PropsLista) {
+export function Lista({ titulo, formulario, items, textoVacio, iconoVacio, etiquetaBoton, cabecera, accion }: PropsLista) {
   const { datos } = useDatos();
   const margenes = useSafeAreaInsets();
   const tipos = datos?.tipos_cambio ?? [];
@@ -59,6 +61,7 @@ export function Lista({ titulo, formulario, items, textoVacio, iconoVacio, etiqu
         <Encabezado
           titulo={titulo}
           subtitulo={items.length ? `${items.length} ${items.length === 1 ? 'registro' : 'registros'} · ${formatoMoneda(totalGeneral.ars, 'ARS')}${totalGeneral.incompleto ? ' *' : ''}` : undefined}
+          derecha={accion}
         />
 
         {cabecera}
@@ -67,7 +70,7 @@ export function Lista({ titulo, formulario, items, textoVacio, iconoVacio, etiqu
           <Tarjeta estilo={{ alignItems: 'center', paddingVertical: espacio(10), gap: espacio(3) }}>
             <Ionicons name={iconoVacio} size={44} color={colores.textoTenue} />
             <Text style={texto.secundario}>{textoVacio}</Text>
-            <Text style={[texto.secundario, { fontSize: 13 }]}>Tocá “{etiquetaBoton}” abajo para empezar.</Text>
+            <Text style={[texto.secundario, { fontSize: tam(13) }]}>Tocá “{etiquetaBoton}” abajo para empezar.</Text>
           </Tarjeta>
         )}
 
@@ -99,7 +102,7 @@ export function Lista({ titulo, formulario, items, textoVacio, iconoVacio, etiqu
         })}
 
         {totalGeneral.incompleto && (
-          <Text style={[texto.secundario, { fontSize: 12 }]}>* Hay montos en otra moneda sin tipo de cambio cargado; no se suman.</Text>
+          <Text style={[texto.secundario, { fontSize: tam(12) }]}>* Hay montos en otra moneda sin tipo de cambio cargado; no se suman.</Text>
         )}
       </ScrollView>
       <BotonFlotante etiqueta={etiquetaBoton} onPress={() => router.push(formulario)} />

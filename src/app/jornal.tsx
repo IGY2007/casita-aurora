@@ -7,7 +7,7 @@ import { useGuardado } from '@/componentes/useGuardado';
 import { useDatos } from '@/datos/DatosProvider';
 import { formatoMoneda, numeroATexto, parsearNumero, simboloMoneda } from '@/datos/formato';
 import { MONEDAS, type Moneda } from '@/datos/tipos';
-import { texto } from '@/tema';
+import { tam, texto } from '@/tema';
 
 export default function FormularioJornal() {
   const { datos } = useDatos();
@@ -29,7 +29,7 @@ export default function FormularioJornal() {
         <Campo etiqueta="Día completo" valor={monto} onCambio={setMonto} teclado="decimal-pad" placeholder="50" prefijo={simboloMoneda(moneda)} />
         <Opciones etiqueta="Moneda" opciones={MONEDAS} valor={moneda} onCambio={setMoneda} />
         {montoNum !== null && moneda && <Text style={texto.secundario}>Medio día: {formatoMoneda(montoNum / 2, moneda)}</Text>}
-        <Text style={[texto.secundario, { fontSize: 13 }]}>Se usa al cargar jornadas nuevas. Las ya cargadas no cambian.</Text>
+        <Text style={[texto.secundario, { fontSize: tam(13) }]}>Se usa al cargar jornadas nuevas. Las ya cargadas no cambian.</Text>
       </Seccion>
     </Formulario>
   );

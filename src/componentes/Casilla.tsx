@@ -33,7 +33,7 @@ export function Casilla({ marcada, onPress, etiqueta }: { marcada: boolean; onPr
           transform: [{ scale: escala }],
         }}
       >
-        {marcada && <Ionicons name="checkmark" size={18} color="#FFFFFF" />}
+        {marcada && <Ionicons name="checkmark" size={18} color={colores.sobreAcento} />}
       </Animated.View>
     </Pressable>
   );

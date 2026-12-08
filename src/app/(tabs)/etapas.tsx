@@ -16,7 +16,7 @@ import { Tarjeta } from '@/componentes/Tarjeta';
 import { calcularLista, usdAEUR, type ResumenEtapa } from '@/datos/calculos';
 import { useDatos } from '@/datos/DatosProvider';
 import { formatoMoneda, numeroATexto } from '@/datos/formato';
-import { colores, espacio, radios, texto } from '@/tema';
+import { colores, espacio, radios, tam, texto } from '@/tema';
 
 function porcentaje(fraccion: number) {
   return `${numeroATexto(Math.round(fraccion * 1000) / 10)}%`;
@@ -46,7 +46,7 @@ function TarjetaEtapa({ r, retraso, ordenando, primera, ultima, actual, tareas, 
             <Text style={texto.etiqueta}>Etapa {r.numero}</Text>
             {actual && (
               <View style={{ backgroundColor: colores.acento, borderRadius: radios.chip, paddingHorizontal: espacio(2), paddingVertical: 1 }}>
-                <Text style={{ fontSize: 11, fontWeight: '700', color: '#FFFFFF' }}>EN CURSO</Text>
+                <Text style={{ fontSize: tam(11), fontWeight: '700', color: colores.sobreAcento }}>EN CURSO</Text>
               </View>
             )}
           </View>
@@ -66,7 +66,7 @@ function TarjetaEtapa({ r, retraso, ordenando, primera, ultima, actual, tareas, 
         ) : (
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={texto.monto}>{formatoMoneda(r.subtotal, 'USD')}</Text>
-            <Text style={[texto.secundario, { fontSize: 12 }]}>{porcentaje(r.fraccionDelTotal)} del total</Text>
+            <Text style={[texto.secundario, { fontSize: tam(12) }]}>{porcentaje(r.fraccionDelTotal)} del total</Text>
           </View>
         )}
       </View>
@@ -74,11 +74,11 @@ function TarjetaEtapa({ r, retraso, ordenando, primera, ultima, actual, tareas, 
         <>
           <BarraProgreso fraccion={fraccionComprada} alto={8} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={[texto.secundario, { fontSize: 13 }]}>
+            <Text style={[texto.secundario, { fontSize: tam(13) }]}>
               {r.comprados} de {r.aComprar} comprados
               {tareas.total > 0 ? ` · ${tareas.hechas}/${tareas.total} tareas` : ''}
             </Text>
-            <Text style={[texto.secundario, { fontSize: 13 }]}>Acumulado {formatoMoneda(r.acumulado, 'USD')}</Text>
+            <Text style={[texto.secundario, { fontSize: tam(13) }]}>Acumulado {formatoMoneda(r.acumulado, 'USD')}</Text>
           </View>
         </>
       )}
@@ -93,10 +93,10 @@ function Fila({ etiqueta, valor, fuerte, onPress }: { etiqueta: string; valor: s
   const fila = (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: espacio(1.5) }}>
-        <Text style={{ color: fuerte ? '#FFFFFF' : '#BDBDBD', fontSize: fuerte ? 16 : 15, fontWeight: fuerte ? '600' : '400' }}>{etiqueta}</Text>
-        {onPress && <Ionicons name="create-outline" size={15} color="#8A8A8A" />}
+        <Text style={{ color: fuerte ? colores.sobreDestacado : colores.sobreDestacadoSecundario, fontSize: tam(fuerte ? 16 : 15), fontWeight: fuerte ? '600' : '400' }}>{etiqueta}</Text>
+        {onPress && <Ionicons name="create-outline" size={15} color={colores.sobreDestacadoTenue} />}
       </View>
-      <Text style={{ color: '#FFFFFF', fontSize: fuerte ? 22 : 15, fontWeight: '600' }}>{valor}</Text>
+      <Text style={{ color: colores.sobreDestacado, fontSize: tam(fuerte ? 22 : 15), fontWeight: '600' }}>{valor}</Text>
     </View>
   );
   return onPress ? <Tactil onPress={onPress}>{fila}</Tactil> : fila;
@@ -135,37 +135,37 @@ export default function PantallaEtapas() {
               onPress={() => setOrdenando((o) => !o)}
               estilo={{ paddingVertical: espacio(2), paddingHorizontal: espacio(3), borderRadius: radios.chip, backgroundColor: ordenando ? colores.texto : colores.tarjeta }}
             >
-              <Text style={{ fontSize: 14, fontWeight: '600', color: ordenando ? '#FFFFFF' : colores.texto }}>{ordenando ? 'Listo' : 'Ordenar'}</Text>
+              <Text style={{ fontSize: tam(14), fontWeight: '600', color: ordenando ? colores.sobreTexto : colores.texto }}>{ordenando ? 'Listo' : 'Ordenar'}</Text>
             </Tactil>
           }
         />
 
         {!ordenando && (
-          <View style={{ backgroundColor: colores.texto, borderRadius: radios.tarjeta, padding: espacio(5), gap: espacio(3), marginBottom: espacio(1) }}>
-            <Text style={[texto.etiqueta, { color: '#A8A8A8' }]}>Presupuesto (pagado + estimado)</Text>
+          <View style={{ backgroundColor: colores.destacado, borderRadius: radios.tarjeta, padding: espacio(5), gap: espacio(3), marginBottom: espacio(1) }}>
+            <Text style={[texto.etiqueta, { color: colores.sobreDestacadoSecundario }]}>Presupuesto (pagado + estimado)</Text>
             <Fila etiqueta="Subtotal general" valor={formatoMoneda(lista.subtotalGeneral, 'USD')} />
             <Fila
               etiqueta={`Imprevistos (${numeroATexto(datos.imprevistos_porcentaje)}%)`}
               valor={formatoMoneda(lista.imprevistos, 'USD')}
               onPress={() => router.push('/imprevistos')}
             />
-            <View style={{ height: 1, backgroundColor: '#2A2A2A' }} />
+            <View style={{ height: 1, backgroundColor: colores.lineaDestacado }} />
             <Fila etiqueta="Total general" valor={formatoMoneda(lista.totalGeneral, 'USD')} fuerte />
-            {eur !== null && <Text style={{ color: '#8A8A8A', fontSize: 13, textAlign: 'right' }}>≈ {formatoMoneda(eur, 'EUR')}</Text>}
+            {eur !== null && <Text style={{ color: colores.sobreDestacadoTenue, fontSize: tam(13), textAlign: 'right' }}>≈ {formatoMoneda(eur, 'EUR')}</Text>}
             {Math.abs(lista.subtotalGeneral - lista.estimadoOriginal) >= 0.5 && (
-              <Text style={{ color: lista.subtotalGeneral <= lista.estimadoOriginal ? colores.acento : colores.peligro, fontSize: 13 }}>
+              <Text style={{ color: lista.subtotalGeneral <= lista.estimadoOriginal ? colores.acento : colores.peligro, fontSize: tam(13) }}>
                 {lista.subtotalGeneral <= lista.estimadoOriginal ? 'Vas ahorrando' : 'Vas pasado por'}{' '}
                 {formatoMoneda(Math.abs(lista.estimadoOriginal - lista.subtotalGeneral), 'USD')} respecto de lo estimado (
                 {formatoMoneda(lista.estimadoOriginal, 'USD')})
               </Text>
             )}
             <BarraProgreso fraccion={lista.subtotalGeneral === 0 ? 0 : compradoTotal / lista.subtotalGeneral} />
-            <Text style={{ color: '#A8A8A8', fontSize: 13 }}>
+            <Text style={{ color: colores.sobreDestacadoSecundario, fontSize: tam(13) }}>
               Comprado {formatoMoneda(compradoTotal, 'USD')} · pendiente {formatoMoneda(lista.subtotalGeneral - compradoTotal, 'USD')}
             </Text>
             {lista.incompleto && (
               <Tactil onPress={() => router.push('/tipos-cambio')}>
-                <Text style={{ color: colores.advertencia, fontSize: 13 }}>
+                <Text style={{ color: colores.advertencia, fontSize: tam(13) }}>
                   * Hay precios en una moneda sin tipo de cambio cargado; no suman. Tocá para cargarlo.
                 </Text>
               </Tactil>

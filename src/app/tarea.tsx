@@ -3,10 +3,11 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { Acciones, Campo, Formulario, Opciones, Seccion } from '@/componentes/formulario';
+import { Acciones, Campo, Formulario, Opciones, Seccion, Selector } from '@/componentes/formulario';
 import { useGuardado } from '@/componentes/useGuardado';
 import { useDatos } from '@/datos/DatosProvider';
 import { nuevoId } from '@/datos/formato';
+import { ubicarTarea } from '@/datos/tareas';
 import { PRIORIDADES, type Prioridad, type Tarea } from '@/datos/tipos';
 
 const ESTADOS = ['Por hacer', 'Hecha'] as const;
@@ -35,7 +36,7 @@ export default function FormularioTarea() {
       hecha: estado === 'Hecha',
     };
     void ejecutar(
-      (d) => ({ ...d, tareas: existente ? d.tareas.map((t) => (t.id === tarea.id ? tarea : t)) : [...d.tareas, tarea] }),
+      (d) => ({ ...d, tareas: ubicarTarea(d.tareas, tarea) }),
       `${existente ? 'Editar' : 'Nueva'} tarea: ${limpio}`,
       existente ? 'Tarea actualizada' : 'Tarea agregada',
     );
@@ -56,7 +57,7 @@ export default function FormularioTarea() {
       </Seccion>
       {etapas.length > 0 && (
         <Seccion retraso={60}>
-          <Opciones etiqueta="Etapa (opcional)" opciones={etapas.map((e) => e.nombre)} valor={etapa} onCambio={setEtapa} opcional />
+          <Selector etiqueta="Etapa (opcional)" opciones={etapas.map((e) => e.nombre)} valor={etapa} onCambio={setEtapa} opcional textoVacio="General (sin etapa)" />
         </Seccion>
       )}
     </Formulario>

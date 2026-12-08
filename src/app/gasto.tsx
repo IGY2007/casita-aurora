@@ -1,22 +1,23 @@
 // Formulario de gasto: nuevo (sin id), edición (/gasto?id=...) o desde la lista de materiales
 // (/gasto?material=...), con los datos del material precargados y el gasto vinculado a él.
+// /gasto?nombre=... precarga solo el nombre (desde la lista de compras).
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { CampoFecha } from '@/componentes/CampoFecha';
-import { Acciones, Campo, Formulario, MasOpciones, Opciones, Seccion } from '@/componentes/formulario';
+import { Acciones, Campo, Formulario, MasOpciones, Opciones, Seccion, Selector } from '@/componentes/formulario';
 import { Tarjeta } from '@/componentes/Tarjeta';
 import { useGuardado } from '@/componentes/useGuardado';
 import { totalMaterial, totalMaterialUSD } from '@/datos/calculos';
 import { useDatos } from '@/datos/DatosProvider';
 import { esFechaValida, formatoMoneda, hoyISO, nuevoId, numeroATexto, parsearNumero, simboloMoneda, textoONull } from '@/datos/formato';
 import { CATEGORIA_OTROS, ESTADOS_GASTO, MONEDAS, UNIDADES_SUGERIDAS, type EstadoGasto, type Gasto, type Moneda } from '@/datos/tipos';
-import { colores, espacio, texto } from '@/tema';
+import { colores, espacio, tam, texto } from '@/tema';
 
 export default function FormularioGasto() {
-  const params = useLocalSearchParams<{ id?: string; material?: string }>();
+  const params = useLocalSearchParams<{ id?: string; material?: string; nombre?: string }>();
   const { datos } = useDatos();
   const existente = datos?.gastos.find((g) => g.id === params.id);
   // Material de la lista desde el que se carga este gasto (solo al crear).
@@ -30,7 +31,7 @@ export default function FormularioGasto() {
   // Un gasto nuevo va por defecto a la etapa en la que se está trabajando.
   const etapaActual = datos?.etapas.find((e) => e.id === datos.etapa_actual_id);
   const [categoria, setCategoria] = useState<string | null>(existente?.categoria ?? etapaDeLista?.nombre ?? etapaActual?.nombre ?? null);
-  const [material, setMaterial] = useState(existente?.material ?? desdeLista?.nombre ?? '');
+  const [material, setMaterial] = useState(existente?.material ?? desdeLista?.nombre ?? params.nombre ?? '');
   const [descripcion, setDescripcion] = useState(existente?.descripcion ?? desdeLista?.grupo ?? '');
   const [cantidad, setCantidad] = useState(numeroATexto(existente?.cantidad ?? desdeLista?.cantidad ?? null));
   const [unidad, setUnidad] = useState(existente?.unidad ?? desdeLista?.unidad ?? '');
@@ -72,8 +73,11 @@ export default function FormularioGasto() {
   const etiquetaMaterial = (m: (typeof vinculables)[number]) =>
     vinculables.filter((x) => x.nombre === m.nombre).length > 1 && m.grupo ? `${m.nombre} (${m.grupo})` : m.nombre;
 
+  const cantidadNum = parsearNumero(cantidad);
+  const montoNum = parsearNumero(monto);
+  const unitarioCalculado = cantidadNum && cantidadNum > 0 && montoNum !== null ? Math.round((montoNum / cantidadNum) * 100) / 100 : null;
+
   function guardar() {
-    const montoNum = parsearNumero(monto);
     if (!esFechaValida(fecha)) return setError('Elegí una fecha válida.');
     if (!categoria) return setError('Elegí la etapa.');
     if (!material.trim()) return setError('Escribí qué material compraste.');
@@ -91,7 +95,8 @@ export default function FormularioGasto() {
       unidad: textoONull(unidad),
       monto: montoNum,
       moneda,
-      precio_unitario: parsearNumero(precioUnitario),
+      // Si no se escribió el precio unitario, sale de dividir lo pagado por la cantidad.
+      precio_unitario: parsearNumero(precioUnitario) ?? unitarioCalculado,
       proveedor: textoONull(proveedor),
       estado,
       notas: textoONull(notas),
@@ -103,7 +108,7 @@ export default function FormularioGasto() {
         // El material elegido queda comprado y vinculado (no se vuelve a preguntar); si antes estaba
         // vinculado otro material a este gasto, vuelve a pendiente.
         materiales: d.materiales.map((m) => {
-          if (m.id === materialVinculado?.id) return { ...m, comprado: true, gasto_id: gasto.id };
+          if (m.id === materialVinculado?.id) return { ...m, comprado: true, gasto_id: gasto.id, en_lista: false };
           if (m.gasto_id === gasto.id) return { ...m, comprado: false, gasto_id: null };
           return m;
         }),
@@ -135,7 +140,7 @@ export default function FormularioGasto() {
           <Ionicons name="list-outline" size={22} color={colores.acento} />
           <View style={{ flex: 1 }}>
             <Text style={[texto.cuerpo, { fontWeight: '600' }]}>Desde la lista de materiales</Text>
-            <Text style={[texto.secundario, { fontSize: 13 }]}>
+            <Text style={[texto.secundario, { fontSize: tam(13) }]}>
               {desdeLista.precio_unitario !== null
                 ? `Precio estimado: ${formatoMoneda(totalMaterial(desdeLista), desdeLista.moneda)}${
                     estimadoUSD !== null ? ` (≈ ${formatoMoneda(estimadoUSD, 'USD')})` : ''
@@ -149,19 +154,21 @@ export default function FormularioGasto() {
         <Campo etiqueta="Material" valor={material} onCambio={setMaterial} placeholder="Ej: Hormigón H21" />
         <Campo etiqueta="¿Cuánto pagaste?" valor={monto} onCambio={setMonto} teclado="decimal-pad" placeholder="0" prefijo={simboloMoneda(moneda)} />
         <Opciones etiqueta="Moneda" opciones={MONEDAS} valor={moneda} onCambio={setMoneda} />
-        <Opciones etiqueta="Etapa" opciones={categorias} valor={categoria} onCambio={setCategoria} />
+        <Selector etiqueta="Etapa" opciones={categorias} valor={categoria} onCambio={setCategoria} textoVacio="Elegí la etapa" />
         <CampoFecha etiqueta="Fecha" valor={fecha} onCambio={setFecha} />
         <MasOpciones inicialAbierto={conDetalles}>
           {vinculables.length > 0 && (
             <View style={{ gap: espacio(2) }}>
-              <Opciones
+              <Selector
                 etiqueta="Material de la lista"
                 opciones={vinculables.map(etiquetaMaterial)}
                 valor={materialVinculado ? etiquetaMaterial(materialVinculado) : null}
                 onCambio={(e) => setMaterialId(vinculables.find((m) => etiquetaMaterial(m) === e)?.id ?? null)}
                 opcional
+                textoVacio="No está en la lista"
+                textoNinguna="No está en la lista"
               />
-              <Text style={[texto.secundario, { fontSize: 12 }]}>
+              <Text style={[texto.secundario, { fontSize: tam(12) }]}>
                 {materialVinculado
                   ? `En la etapa, ${materialVinculado.nombre} va a contar lo que pagaste en lugar del precio estimado.`
                   : 'Si corresponde a un material de la lista, elegilo. Si no, el gasto igual suma en la etapa como "otro gasto".'}
@@ -176,7 +183,14 @@ export default function FormularioGasto() {
             onCambio={(u) => setUnidad(u ?? '')}
             opcional
           />
-          <Campo etiqueta="Precio unitario" valor={precioUnitario} onCambio={setPrecioUnitario} teclado="decimal-pad" placeholder="Opcional" prefijo={simboloMoneda(moneda)} />
+          <Campo
+            etiqueta="Precio unitario"
+            valor={precioUnitario}
+            onCambio={setPrecioUnitario}
+            teclado="decimal-pad"
+            placeholder={unitarioCalculado !== null ? `${numeroATexto(unitarioCalculado)} (se calcula solo)` : 'Opcional'}
+            prefijo={simboloMoneda(moneda)}
+          />
           <Campo etiqueta="Proveedor" valor={proveedor} onCambio={setProveedor} placeholder="Opcional" />
           <Opciones etiqueta="Estado" opciones={ESTADOS_GASTO} valor={estado} onCambio={setEstado} opcional />
           <Campo etiqueta="Descripción" valor={descripcion} onCambio={setDescripcion} placeholder="Opcional" />

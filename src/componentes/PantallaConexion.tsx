@@ -6,7 +6,7 @@ import { Image, ScrollView, Text, View } from 'react-native';
 import { leerCodigoAcceso } from '@/datos/acceso';
 import { useDatos } from '@/datos/DatosProvider';
 import type { ConfigGitHub } from '@/datos/github';
-import { colores, espacio, texto } from '@/tema';
+import { colores, espacio, tam, texto } from '@/tema';
 
 import { Acciones, Campo, MasOpciones, Seccion } from './formulario';
 
@@ -46,11 +46,11 @@ export function PantallaConexion() {
       <View style={{ alignItems: 'center', gap: espacio(3) }}>
         <Image source={logo} style={{ width: 96, height: 96, borderRadius: 48 }} />
         <Text style={texto.titulo}>Casita Aurora</Text>
-        <Text style={[texto.secundario, { textAlign: 'center', fontSize: 16 }]}>¡Bienvenido! Pegá el código de acceso que te mandaron. Se hace una sola vez.</Text>
+        <Text style={[texto.secundario, { textAlign: 'center', fontSize: tam(16) }]}>¡Bienvenido! Pegá el código de acceso que te mandaron. Se hace una sola vez.</Text>
       </View>
       <Seccion>
         <Campo etiqueta="Código de acceso" valor={codigo} onCambio={setCodigo} placeholder="CASITA-…" multilinea />
-        <Text style={[texto.secundario, { fontSize: 13 }]}>Mantené apretado el campo y elegí “Pegar”.</Text>
+        <Text style={[texto.secundario, { fontSize: tam(13) }]}>Mantené apretado el campo y elegí “Pegar”.</Text>
         <MasOpciones titulo="Conectar con usuario y token">
           <Campo etiqueta="Usuario de GitHub" valor={propietario} onCambio={setPropietario} placeholder="IGY2007" />
           <Campo etiqueta="Repositorio de datos" valor={repositorio} onCambio={setRepositorio} />

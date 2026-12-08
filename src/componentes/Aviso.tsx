@@ -3,7 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
 import { Animated, Text, View } from 'react-native';
 
-import { colores, espacio, radios } from '@/tema';
+import { colores, espacio, radios, tam } from '@/tema';
 
 const ContextoAviso = createContext<(mensaje: string) => void>(() => {});
 
@@ -53,7 +53,7 @@ export function AvisoProvider({ children }: { children: ReactNode }) {
               }}
             >
               <Ionicons name="checkmark-circle" size={20} color={colores.acento} />
-              <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '600' }}>{mensaje}</Text>
+              <Text style={{ color: colores.sobreTexto, fontSize: tam(15), fontWeight: '600' }}>{mensaje}</Text>
             </View>
           </Animated.View>
         )}

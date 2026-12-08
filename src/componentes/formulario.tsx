@@ -1,10 +1,10 @@
 // Piezas comunes de los formularios: secciones en tarjetas, campos, chips y botones fijos abajo.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ReactNode } from 'react';
-import { ScrollView, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colores, espacio, radios, texto } from '@/tema';
+import { colores, espacio, radios, sombra, tam, texto } from '@/tema';
 
 import { BotonTactil, Tactil } from './BotonTactil';
 import { Tarjeta } from './Tarjeta';
@@ -51,7 +51,7 @@ export function MasOpciones({ titulo = 'Más detalles (opcional)', inicialAbiert
         estilo={{ flexDirection: 'row', alignItems: 'center', gap: espacio(2), paddingVertical: espacio(2), borderTopWidth: 1, borderColor: colores.borde }}
       >
         <Ionicons name={abierto ? 'chevron-up' : 'chevron-down'} size={18} color={colores.acento} />
-        <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colores.acento }}>{titulo}</Text>
+        <Text style={{ flex: 1, fontSize: tam(15), fontWeight: '600', color: colores.acento }}>{titulo}</Text>
       </Tactil>
       {abierto && children}
     </View>
@@ -134,12 +134,94 @@ export function Opciones<T extends string>({ etiqueta, opciones, valor, onCambio
                 borderColor: elegida ? colores.texto : colores.borde,
               }}
             >
-              {elegida && <Ionicons name="checkmark" size={14} color="#FFFFFF" />}
-              <Text style={{ flexShrink: 1, fontSize: 14, color: elegida ? '#FFFFFF' : colores.texto, fontWeight: elegida ? '600' : '400' }}>{opcion}</Text>
+              {elegida && <Ionicons name="checkmark" size={14} color={colores.sobreTexto} />}
+              <Text style={{ flexShrink: 1, fontSize: tam(14), color: elegida ? colores.sobreTexto : colores.texto, fontWeight: elegida ? '600' : '400' }}>{opcion}</Text>
             </Tactil>
           );
         })}
       </View>
+    </View>
+  );
+}
+
+interface PropsSelector {
+  etiqueta: string;
+  opciones: readonly string[];
+  valor: string | null;
+  onCambio: (valor: string | null) => void;
+  opcional?: boolean; // agrega la opción de no elegir ninguna (textoNinguna) al principio
+  textoVacio?: string;
+  textoNinguna?: string;
+}
+
+// Lista larga (ej. etapas) en un solo renglón: al tocarlo se abre la lista para elegir.
+export function Selector({ etiqueta, opciones, valor, onCambio, opcional, textoVacio = 'Elegir…', textoNinguna = 'Ninguna' }: PropsSelector) {
+  const [abierto, setAbierto] = useState(false);
+  const margenes = useSafeAreaInsets();
+  const elegir = (v: string | null) => {
+    setAbierto(false);
+    onCambio(v);
+  };
+  const fila = (texto_: string, v: string | null, elegida: boolean, primera: boolean) => (
+    <Tactil
+      key={texto_}
+      onPress={() => elegir(v)}
+      estilo={[
+        { flexDirection: 'row', alignItems: 'center', gap: espacio(3), paddingVertical: espacio(3.5), paddingHorizontal: espacio(1) },
+        primera ? null : { borderTopWidth: 1, borderColor: colores.borde },
+      ]}
+    >
+      <Text style={[texto.cuerpo, { flex: 1 }, elegida ? { fontWeight: '600' } : null, v === null ? { color: colores.textoSecundario } : null]}>{texto_}</Text>
+      {elegida && <Ionicons name="checkmark-circle" size={22} color={colores.acento} />}
+    </Tactil>
+  );
+  return (
+    <View style={{ gap: espacio(1.5) }}>
+      <Text style={texto.etiqueta}>{etiqueta}</Text>
+      <Tactil
+        onPress={() => setAbierto(true)}
+        estilo={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: espacio(2),
+          minHeight: 48,
+          backgroundColor: colores.fondo,
+          borderRadius: radios.campo,
+          borderWidth: 1,
+          borderColor: colores.borde,
+          paddingHorizontal: espacio(3.5),
+          paddingVertical: espacio(2.5),
+        }}
+      >
+        <Text style={[texto.cuerpo, { flex: 1 }, valor ? null : { color: colores.textoTenue }]} numberOfLines={2}>
+          {valor ?? textoVacio}
+        </Text>
+        <Ionicons name="chevron-down" size={18} color={colores.textoSecundario} />
+      </Tactil>
+      <Modal visible={abierto} transparent animationType="fade" onRequestClose={() => setAbierto(false)}>
+        <Pressable onPress={() => setAbierto(false)} style={{ flex: 1, backgroundColor: colores.velo, justifyContent: 'flex-end' }}>
+          <Pressable onPress={() => {}} style={{ maxHeight: '80%' }}>
+            <View
+              style={{
+                backgroundColor: colores.tarjeta,
+                borderTopLeftRadius: radios.tarjeta + 4,
+                borderTopRightRadius: radios.tarjeta + 4,
+                paddingTop: espacio(4),
+                paddingHorizontal: espacio(4),
+                paddingBottom: Math.max(espacio(4), margenes.bottom),
+                gap: espacio(2),
+                ...sombra,
+              }}
+            >
+              <Text style={[texto.subtitulo, { paddingHorizontal: espacio(1) }]}>{etiqueta}</Text>
+              <ScrollView>
+                {opcional && fila(textoNinguna, null, valor === null, true)}
+                {opciones.map((o, i) => fila(o, o, o === valor, !opcional && i === 0))}
+              </ScrollView>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -171,7 +253,7 @@ export function Acciones({ guardando, error, onGuardar, onEliminar, textoGuardar
           }}
         >
           <Ionicons name="alert-circle" size={20} color={colores.peligro} />
-          <Text style={{ flex: 1, color: colores.peligro, fontSize: 14 }}>{error}</Text>
+          <Text style={{ flex: 1, color: colores.peligro, fontSize: tam(14) }}>{error}</Text>
         </View>
       )}
       <View style={{ flexDirection: 'row', gap: espacio(3) }}>

@@ -3,7 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { Text, View } from 'react-native';
 
-import { colores, espacio, texto } from '@/tema';
+import { colores, espacio, tam, texto } from '@/tema';
 
 import { Tactil } from './BotonTactil';
 
@@ -46,7 +46,7 @@ export function FilaRegistro({ icono, titulo, subtitulo, monto, detalleMonto, de
       <View style={{ alignItems: 'flex-end' }}>
         <Text style={texto.monto}>{monto}</Text>
         {detalleMonto && (
-          <Text style={[texto.secundario, { fontSize: 12 }, detalleAlerta ? { color: colores.advertencia, fontWeight: '600' } : null]}>{detalleMonto}</Text>
+          <Text style={[texto.secundario, { fontSize: tam(12) }, detalleAlerta ? { color: colores.advertencia, fontWeight: '600' } : null]}>{detalleMonto}</Text>
         )}
       </View>
     </Tactil>

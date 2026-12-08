@@ -1,31 +1,25 @@
 // Formulario de jornada de trabajo: nueva (sin id), edición (/hora?id=...) o desde un fichaje
 // (/hora?fichaje=...), con persona, fecha y horas calculadas (sin descansos); al guardar, el fichaje se cierra.
-// Para una jornada ya hecha se puede anotar el horario y las horas se calculan solas.
+// Lo normal es día completo o medio día (precio del jornal, horas solas); "Por horas u otro precio"
+// abre todo lo personalizable (para alguien contratado): horario, tarifa, costo y moneda.
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Tactil } from '@/componentes/BotonTactil';
 import { CampoFecha } from '@/componentes/CampoFecha';
-import { Acciones, Campo, Formulario, MasOpciones, Opciones, Seccion } from '@/componentes/formulario';
+import { Acciones, Campo, Formulario, MasOpciones, Opciones, Seccion, Selector } from '@/componentes/formulario';
 import { useGuardado } from '@/componentes/useGuardado';
-import { msDescanso, msTrabajados } from '@/datos/calculos';
 import { leerPreferencias } from '@/datos/almacenamientoLocal';
+import { msDescanso, msTrabajados, textoEnPesos } from '@/datos/calculos';
 import { useDatos } from '@/datos/DatosProvider';
 import { esFechaValida, formatoMoneda, horaCorta, hoyISO, nuevoId, numeroATexto, parsearNumero, simboloMoneda, textoONull } from '@/datos/formato';
-import {
-  ESTADOS_PAGO,
-  MODALIDADES_HORA,
-  MONEDAS,
-  PERSONAS,
-  TIPOS_HORA,
-  type HoraTrabajo,
-  type ModalidadHora,
-  type Moneda,
-  type Persona,
-  type TipoHora,
-} from '@/datos/tipos';
-import { colores, espacio, texto } from '@/tema';
+import { ESTADOS_PAGO, MONEDAS, PERSONAS, TIPOS_HORA, type HoraTrabajo, type ModalidadHora, type Moneda, type Persona, type TipoHora } from '@/datos/tipos';
+import { colores, espacio, radios, tam, texto } from '@/tema';
+
+// Horas que se anotan solas en una jornada por jornal (se pueden corregir en "Más opciones").
+const HORAS_JORNAL: Record<'Día completo' | 'Medio día', number> = { 'Día completo': 8, 'Medio día': 4 };
 
 // "08:30" → minutos desde medianoche; null si está vacío o mal escrito.
 function minutos(hhmm: string): number | null {
@@ -43,22 +37,53 @@ function horasDelHorario(entrada: string, salida: string, descansoMin: string): 
   return total > 0 ? Math.round((total / 60) * 100) / 100 : null;
 }
 
+// Tarjeta grande para elegir el tipo de jornada.
+function OpcionJornada({ titulo, detalle, elegida, onPress }: { titulo: string; detalle: string; elegida: boolean; onPress: () => void }) {
+  return (
+    <Tactil
+      onPress={onPress}
+      estilo={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: espacio(3),
+        padding: espacio(4),
+        borderRadius: radios.campo,
+        borderWidth: 2,
+        borderColor: elegida ? colores.acento : colores.borde,
+        backgroundColor: elegida ? colores.acentoSuave : colores.fondo,
+      }}
+    >
+      <Ionicons name={elegida ? 'radio-button-on' : 'radio-button-off'} size={24} color={elegida ? colores.acento : colores.textoTenue} />
+      <View style={{ flex: 1 }}>
+        <Text style={[texto.subtitulo, { fontSize: tam(18) }]}>{titulo}</Text>
+        <Text style={texto.secundario}>{detalle}</Text>
+      </View>
+    </Tactil>
+  );
+}
+
 export default function FormularioHora() {
   const params = useLocalSearchParams<{ id?: string; fichaje?: string }>();
   const { datos } = useDatos();
   const existente = datos?.horas_trabajo.find((h) => h.id === params.id);
   const fichaje = existente ? undefined : datos?.fichajes.find((f) => f.id === params.fichaje);
   const jornal = datos?.jornal ?? { monto: 50, moneda: 'USD' as Moneda };
+  const tipos = datos?.tipos_cambio ?? [];
   const etapas = datos?.etapas ?? [];
 
   const finFichaje = fichaje ? (fichaje.fin ?? new Date().toISOString()) : null;
   const descansoFichado = fichaje ? Math.round(msDescanso(fichaje, new Date(finFichaje as string).getTime()) / 60000) : 0;
   const horasFichadas = fichaje ? Math.round((msTrabajados(fichaje) / 3600000) * 100) / 100 : null;
 
+  // Una jornada nueva viene con la persona que usa este celular. Julius trabaja en su casa: propio, sin costo.
+  const personaInicial = existente?.persona ?? fichaje?.persona ?? leerPreferencias().persona ?? null;
+  const tipoSegunPersona = (p: Persona | null): TipoHora => (p === 'Julius' ? 'Propio (sin costo)' : 'Changa / contratado');
+  // Si viene de un fichaje, se propone día completo o medio día según las horas fichadas.
+  const modalidadInicial: ModalidadHora = existente?.modalidad ?? (horasFichadas !== null && horasFichadas < 6 ? 'Medio día' : 'Día completo');
+
   const [fecha, setFecha] = useState(existente?.fecha ?? (fichaje ? hoyISO(new Date(fichaje.inicio)) : hoyISO()));
-  // Una jornada nueva viene con la persona que usa este celular.
-  const [persona, setPersona] = useState<Persona | null>(existente?.persona ?? fichaje?.persona ?? leerPreferencias().persona ?? null);
-  const [tipo, setTipo] = useState<TipoHora | null>(existente?.tipo ?? 'Changa / contratado');
+  const [persona, setPersona] = useState<Persona | null>(personaInicial);
+  const [tipo, setTipo] = useState<TipoHora | null>(existente?.tipo ?? tipoSegunPersona(personaInicial));
   // Por defecto, la etapa en la que se está trabajando ahora.
   const etapaInicial = etapas.find((e) => e.id === (existente ? existente.etapa_id : datos?.etapa_actual_id));
   const [etapa, setEtapa] = useState<string | null>(etapaInicial?.nombre ?? null);
@@ -66,11 +91,13 @@ export default function FormularioHora() {
   const [entrada, setEntrada] = useState(fichaje ? horaCorta(fichaje.inicio) : '');
   const [salida, setSalida] = useState(finFichaje ? horaCorta(finFichaje) : '');
   const [descanso, setDescanso] = useState(descansoFichado > 0 ? String(descansoFichado) : '');
-  const [horas, setHoras] = useState(numeroATexto(existente?.horas ?? horasFichadas));
-  const [modalidad, setModalidad] = useState<ModalidadHora | null>(existente?.modalidad ?? 'Por horas');
+  const [modalidad, setModalidad] = useState<ModalidadHora>(modalidadInicial);
+  const [horas, setHoras] = useState(
+    numeroATexto(existente?.horas ?? horasFichadas ?? (modalidadInicial === 'Por horas' ? null : HORAS_JORNAL[modalidadInicial])),
+  );
   const [tarifa, setTarifa] = useState(numeroATexto(existente?.tarifa_hora ?? null));
   const [costo, setCosto] = useState(numeroATexto(existente?.costo ?? null));
-  const [moneda, setMoneda] = useState<Moneda | null>(existente?.moneda ?? 'ARS');
+  const [moneda, setMoneda] = useState<Moneda | null>(existente?.moneda ?? (modalidadInicial === 'Por horas' ? 'ARS' : jornal.moneda));
   // Las jornadas nuevas quedan pendientes de pago hasta que se marquen como pagadas.
   const [estadoPago, setEstadoPago] = useState<(typeof ESTADOS_PAGO)[number] | null>(existente?.pagado === false || !existente ? 'Pendiente' : 'Pagado');
   const [observaciones, setObservaciones] = useState(
@@ -83,6 +110,18 @@ export default function FormularioHora() {
 
   const esPropio = tipo === 'Propio (sin costo)';
   const porJornal = modalidad === 'Día completo' || modalidad === 'Medio día';
+  const precioJornal = (m: ModalidadHora) => jornal.monto * (m === 'Día completo' ? 1 : 0.5);
+  const detalleJornal = (m: 'Día completo' | 'Medio día') => {
+    if (esPropio) return `${HORAS_JORNAL[m]} horas · sin costo`;
+    const pesos = textoEnPesos(precioJornal(m), jornal.moneda, tipos);
+    return `${formatoMoneda(precioJornal(m), jornal.moneda)}${pesos ? ` (${pesos})` : ''}`;
+  };
+
+  function cambiarPersona(p: Persona | null) {
+    setPersona(p);
+    // En una jornada nueva, cambiar de persona propone el tipo que le corresponde.
+    if (!existente) setTipo(tipoSegunPersona(p));
+  }
 
   // Al tocar el horario se recalculan las horas.
   function cambiarHorario(nuevaEntrada: string, nuevaSalida: string, nuevoDescanso: string) {
@@ -93,27 +132,39 @@ export default function FormularioHora() {
     if (calculadas !== null) setHoras(numeroATexto(calculadas));
   }
 
-  // Día completo o medio día: el costo sale del jornal (se puede corregir a mano).
-  function cambiarModalidad(m: ModalidadHora | null) {
+  // Día completo o medio día: el costo sale del jornal y las horas se ponen solas (si no vienen de un fichaje).
+  function cambiarModalidad(m: ModalidadHora) {
     setModalidad(m);
     if (m === 'Día completo' || m === 'Medio día') {
-      const factor = m === 'Día completo' ? 1 : 0.5;
-      setCosto(numeroATexto(jornal.monto * factor));
+      setCosto(numeroATexto(precioJornal(m)));
       setMoneda(jornal.moneda);
       setTarifa('');
+      if (horasFichadas === null) setHoras(numeroATexto(HORAS_JORNAL[m]));
+    } else if (existente?.modalidad !== 'Por horas') {
+      setCosto('');
+      setMoneda('ARS');
     }
+  }
+
+  // Por horas: con la tarifa escrita, el costo se calcula solo (se puede corregir).
+  function cambiarTarifa(t: string) {
+    setTarifa(t);
+    const tarifaNum = parsearNumero(t);
+    const horasNum = parsearNumero(horas);
+    if (tarifaNum !== null && horasNum !== null) setCosto(numeroATexto(Math.round(tarifaNum * horasNum * 100) / 100));
   }
 
   function guardar() {
     const horasNum = parsearNumero(horas);
-    // Como en el Excel, el costo lo anota el usuario; las horas propias no tienen costo.
-    const costoNum = esPropio ? 0 : parsearNumero(costo);
+    // El jornal se toma del precio configurado; por horas, el costo lo anota el usuario. Lo propio no tiene costo.
+    const costoNum = esPropio ? 0 : porJornal && costo.trim() === '' ? precioJornal(modalidad) : parsearNumero(costo);
+    const monedaFinal = porJornal && costo.trim() === '' ? jornal.moneda : moneda;
     if (!esFechaValida(fecha)) return setError('Elegí una fecha válida.');
     if (!persona) return setError('Elegí quién trabajó.');
     if (!tipo) return setError('Elegí si es propio o changa.');
     if (horasNum === null) return setError('Escribí cuántas horas se trabajaron (o el horario).');
     if (costoNum === null) return setError('Escribí cuánto cuesta la jornada (por ejemplo 500.000).');
-    if (!moneda) return setError('Elegí la moneda.');
+    if (!monedaFinal) return setError('Elegí la moneda.');
 
     const hora: HoraTrabajo = {
       id: existente?.id ?? nuevoId(),
@@ -122,11 +173,11 @@ export default function FormularioHora() {
       etapa_id: etapas.find((e) => e.nombre === etapa)?.id ?? null,
       tarea: textoONull(tarea),
       tipo,
-      modalidad: esPropio ? 'Por horas' : (modalidad ?? 'Por horas'),
+      modalidad,
       horas: horasNum,
       tarifa_hora: esPropio || porJornal ? null : parsearNumero(tarifa),
       costo: costoNum,
-      moneda,
+      moneda: monedaFinal,
       pagado: esPropio || estadoPago === 'Pagado',
       observaciones: textoONull(observaciones),
     };
@@ -151,50 +202,78 @@ export default function FormularioHora() {
     );
   }
 
+  const costoNum = parsearNumero(costo);
+  const pesosCosto = costoNum !== null && moneda ? textoEnPesos(costoNum, moneda, tipos) : null;
+  const horario = (
+    <>
+      <View style={{ flexDirection: 'row', gap: espacio(3) }}>
+        <CampoFecha tipo="time" etiqueta="Entrada" valor={entrada} onCambio={(v) => cambiarHorario(v, salida, descanso)} />
+        <CampoFecha tipo="time" etiqueta="Salida" valor={salida} onCambio={(v) => cambiarHorario(entrada, v, descanso)} />
+      </View>
+      <Campo etiqueta="Descanso (minutos)" valor={descanso} onCambio={(v) => cambiarHorario(entrada, salida, v)} teclado="number-pad" placeholder="0" />
+      <Text style={[texto.secundario, { fontSize: tam(13) }]}>Las horas trabajadas se calculan solas.</Text>
+    </>
+  );
+
   return (
     <Formulario pie={<Acciones guardando={guardando} error={error} onGuardar={guardar} onEliminar={existente ? eliminar : undefined} />}>
       <Stack.Screen options={{ title: existente ? 'Editar jornada' : 'Nueva jornada' }} />
       <Seccion titulo="¿Quién trabajó?">
-        <Opciones etiqueta="Persona" opciones={PERSONAS} valor={persona} onCambio={setPersona} />
+        <Opciones opciones={PERSONAS} valor={persona} onCambio={cambiarPersona} />
         <CampoFecha etiqueta="Fecha" valor={fecha} onCambio={setFecha} />
-        <Opciones etiqueta="Tipo" opciones={TIPOS_HORA} valor={tipo} onCambio={setTipo} />
       </Seccion>
-      <Seccion titulo="Trabajo" retraso={60}>
-        <Campo etiqueta="Horas trabajadas" valor={horas} onCambio={setHoras} teclado="decimal-pad" placeholder="Ej: 8 o 7,5" />
-        <MasOpciones titulo="Calcular con la hora de entrada y salida" inicialAbierto={Boolean(fichaje)}>
-          <View style={{ flexDirection: 'row', gap: espacio(3) }}>
-            <CampoFecha tipo="time" etiqueta="Entrada" valor={entrada} onCambio={(v) => cambiarHorario(v, salida, descanso)} />
-            <CampoFecha tipo="time" etiqueta="Salida" valor={salida} onCambio={(v) => cambiarHorario(entrada, v, descanso)} />
-          </View>
-          <Campo etiqueta="Descanso (minutos)" valor={descanso} onCambio={(v) => cambiarHorario(entrada, salida, v)} teclado="number-pad" placeholder="0" />
-          <Text style={[texto.secundario, { fontSize: 13 }]}>Las horas trabajadas se calculan solas.</Text>
-        </MasOpciones>
-        {etapas.length > 0 && <Opciones etiqueta="Etapa de obra" opciones={etapas.map((e) => e.nombre)} valor={etapa} onCambio={setEtapa} opcional />}
-        <Campo etiqueta="¿Qué se hizo? (opcional)" valor={tarea} onCambio={setTarea} placeholder="Ej: Nivelación y limpieza" />
+
+      <Seccion titulo="¿Cuánto trabajó?" retraso={60}>
+        <OpcionJornada titulo="Día completo" detalle={detalleJornal('Día completo')} elegida={modalidad === 'Día completo'} onPress={() => cambiarModalidad('Día completo')} />
+        <OpcionJornada titulo="Medio día" detalle={detalleJornal('Medio día')} elegida={modalidad === 'Medio día'} onPress={() => cambiarModalidad('Medio día')} />
+        <OpcionJornada
+          titulo="Por horas u otro precio"
+          detalle="Para alguien contratado o un arreglo distinto"
+          elegida={modalidad === 'Por horas'}
+          onPress={() => cambiarModalidad('Por horas')}
+        />
+        {porJornal && !esPropio && (
+          <Tactil onPress={() => router.push('/jornal')}>
+            <Text style={[texto.secundario, { fontSize: tam(13) }]}>
+              Precio del jornal: {formatoMoneda(jornal.monto, jornal.moneda)} el día · <Text style={{ color: colores.acento, fontWeight: '600' }}>Cambiar</Text>
+            </Text>
+          </Tactil>
+        )}
       </Seccion>
-      {!esPropio && (
-        <Seccion titulo="Pago" retraso={120}>
-          <Opciones etiqueta="Se cobra" opciones={MODALIDADES_HORA} valor={modalidad} onCambio={cambiarModalidad} />
-          {porJornal && (
-            <Tactil onPress={() => router.push('/jornal')}>
-              <Text style={[texto.secundario, { fontSize: 13 }]}>
-                Jornal: {formatoMoneda(jornal.monto, jornal.moneda)} el día, {formatoMoneda(jornal.monto / 2, jornal.moneda)} medio día ·{' '}
-                <Text style={{ color: colores.acento, fontWeight: '600' }}>Cambiar</Text>
-              </Text>
-            </Tactil>
-          )}
-          <Campo etiqueta="Costo de la jornada" valor={costo} onCambio={setCosto} teclado="decimal-pad" placeholder="0" prefijo={simboloMoneda(moneda)} />
-          <Opciones etiqueta="Moneda" opciones={MONEDAS} valor={moneda} onCambio={setMoneda} />
-          <Opciones etiqueta="¿Está pagada?" opciones={ESTADOS_PAGO} valor={estadoPago} onCambio={setEstadoPago} />
-          {!porJornal && (
-            <MasOpciones titulo="Tarifa por hora (opcional)" inicialAbierto={Boolean(existente?.tarifa_hora)}>
-              <Campo etiqueta="Tarifa por hora" valor={tarifa} onCambio={setTarifa} teclado="decimal-pad" placeholder="Opcional" />
-            </MasOpciones>
+
+      {modalidad === 'Por horas' && (
+        <Seccion titulo="Horas y precio" retraso={0}>
+          <Opciones etiqueta="Tipo" opciones={TIPOS_HORA} valor={tipo} onCambio={setTipo} />
+          <Campo etiqueta="Horas trabajadas" valor={horas} onCambio={setHoras} teclado="decimal-pad" placeholder="Ej: 8 o 7,5" />
+          <MasOpciones titulo="Calcular con la hora de entrada y salida" inicialAbierto={Boolean(fichaje)}>
+            {horario}
+          </MasOpciones>
+          {!esPropio && (
+            <>
+              <Campo etiqueta="Tarifa por hora (opcional)" valor={tarifa} onCambio={cambiarTarifa} teclado="decimal-pad" placeholder="Si la escribís, el costo se calcula solo" prefijo={simboloMoneda(moneda)} />
+              <Campo etiqueta="Costo de la jornada" valor={costo} onCambio={setCosto} teclado="decimal-pad" placeholder="0" prefijo={simboloMoneda(moneda)} />
+              {pesosCosto && <Text style={[texto.secundario, { marginTop: -espacio(2) }]}>{pesosCosto}</Text>}
+              <Opciones etiqueta="Moneda" opciones={MONEDAS} valor={moneda} onCambio={setMoneda} />
+            </>
           )}
         </Seccion>
       )}
-      <Seccion retraso={180}>
-        <MasOpciones titulo="Observaciones (opcional)" inicialAbierto={observaciones.trim() !== ''}>
+
+      <Seccion titulo="Detalles" retraso={120}>
+        {!esPropio && <Opciones etiqueta="¿Ya se le pagó?" opciones={ESTADOS_PAGO} valor={estadoPago} onCambio={setEstadoPago} />}
+        {etapas.length > 0 && <Selector etiqueta="Etapa de obra" opciones={etapas.map((e) => e.nombre)} valor={etapa} onCambio={setEtapa} opcional textoVacio="Sin etapa" textoNinguna="Sin etapa" />}
+        <Campo etiqueta="¿Qué se hizo? (opcional)" valor={tarea} onCambio={setTarea} placeholder="Ej: Nivelación y limpieza" />
+        <MasOpciones titulo="Más opciones" inicialAbierto={porJornal && (Boolean(fichaje) || observaciones.trim() !== '')}>
+          {porJornal && (
+            <>
+              <Opciones etiqueta="Tipo" opciones={TIPOS_HORA} valor={tipo} onCambio={setTipo} />
+              <Campo etiqueta="Horas trabajadas" valor={horas} onCambio={setHoras} teclado="decimal-pad" placeholder="Ej: 8 o 7,5" />
+              {horario}
+              {!esPropio && (
+                <Campo etiqueta="Costo (si fue distinto al jornal)" valor={costo} onCambio={setCosto} teclado="decimal-pad" placeholder={numeroATexto(precioJornal(modalidad))} prefijo={simboloMoneda(moneda)} />
+              )}
+            </>
+          )}
           <Campo etiqueta="Observaciones" valor={observaciones} onCambio={setObservaciones} placeholder="Opcional" multilinea />
         </MasOpciones>
       </Seccion>

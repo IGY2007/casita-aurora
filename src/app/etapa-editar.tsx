@@ -8,7 +8,7 @@ import { useGuardado } from '@/componentes/useGuardado';
 import { useDatos } from '@/datos/DatosProvider';
 import { nuevoId, textoONull } from '@/datos/formato';
 import { CATEGORIA_OTROS, type Etapa } from '@/datos/tipos';
-import { texto } from '@/tema';
+import { tam, texto } from '@/tema';
 
 export default function FormularioEtapa() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -68,7 +68,7 @@ export default function FormularioEtapa() {
         <Campo etiqueta="Nombre" valor={nombre} onCambio={setNombre} placeholder="Ej: Estructura y techo" />
         <Campo etiqueta="Notas" valor={notas} onCambio={setNotas} placeholder="Opcional: qué comprar antes, qué coordinar…" multilinea />
         {existente && (
-          <Text style={[texto.secundario, { fontSize: 13 }]}>
+          <Text style={[texto.secundario, { fontSize: tam(13) }]}>
             {cantidadMateriales > 0
               ? `Si la eliminás se borran también sus ${cantidadMateriales} materiales y sus tareas. Los gastos y las horas ya cargados no se borran.`
               : 'No tiene materiales cargados.'}

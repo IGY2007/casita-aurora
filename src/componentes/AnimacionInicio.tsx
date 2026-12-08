@@ -2,6 +2,7 @@
 // dejando ver la app. Dura al menos DURACION_MINIMA y espera a que los datos estén listos.
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text } from 'react-native';
+import { tam } from '@/tema';
 
 const logo = require('../../assets/icon.png');
 
@@ -60,8 +61,8 @@ export function AnimacionInicio({ listo }: { listo: boolean }) {
           transform: [{ translateY: tituloEntrada.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }],
         }}
       >
-        <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '600', letterSpacing: 4 }}>CASITA AURORA</Text>
-        <Text style={{ color: '#8A8A8A', fontSize: 12, letterSpacing: 3, textAlign: 'center', marginTop: 6 }}>BARILOCHE</Text>
+        <Text style={{ color: '#FFFFFF', fontSize: tam(22), fontWeight: '600', letterSpacing: 4 }}>CASITA AURORA</Text>
+        <Text style={{ color: '#8A8A8A', fontSize: tam(12), letterSpacing: 3, textAlign: 'center', marginTop: 6 }}>BARILOCHE</Text>
       </Animated.View>
     </Animated.View>
   );

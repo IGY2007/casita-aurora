@@ -3,7 +3,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text, View } from 'react-native';
 
-import { colores, espacio } from '@/tema';
+import { colores, espacio, tam } from '@/tema';
 
 import { Tactil } from './BotonTactil';
 
@@ -28,8 +28,8 @@ export function BotonFlotante({ onPress, etiqueta }: { onPress: () => void; etiq
           shadowOffset: { width: 0, height: 6 },
         }}
       >
-        <Ionicons name="add" size={28} color="#FFFFFF" />
-        <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>{etiqueta}</Text>
+        <Ionicons name="add" size={28} color={colores.sobreTexto} />
+        <Text style={{ color: colores.sobreTexto, fontSize: tam(16), fontWeight: '700' }}>{etiqueta}</Text>
       </Tactil>
     </View>
   );

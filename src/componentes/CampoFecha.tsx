@@ -3,7 +3,7 @@
 import { createElement } from 'react';
 import { Text, View } from 'react-native';
 
-import { colores, espacio, radios, texto } from '@/tema';
+import { colores, esOscuro, espacio, radios, tam, texto } from '@/tema';
 
 interface PropsCampoFecha {
   etiqueta: string;
@@ -21,9 +21,10 @@ export function CampoFecha({ etiqueta, valor, onCambio, tipo = 'date' }: PropsCa
         value: valor,
         onChange: (e: { target: { value: string } }) => onCambio(e.target.value),
         style: {
-          fontSize: 16,
+          fontSize: tam(16),
           fontFamily: 'inherit',
           color: colores.texto,
+          colorScheme: esOscuro ? 'dark' : 'light',
           backgroundColor: colores.fondo,
           border: `1px solid ${colores.borde}`,
           borderRadius: radios.campo,

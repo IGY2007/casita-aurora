@@ -1,6 +1,7 @@
 // Guarda en el navegador la configuración de GitHub y la última copia de los datos (para ver sin internet).
 import type { ConfigGitHub } from './github';
 import { normalizarDatos } from './migracion';
+import type { Tema, TamañoLetra } from '../tema';
 import type { BaseDatos, Persona } from './tipos';
 
 const CLAVE_CONFIG = 'casita-aurora:config';
@@ -38,6 +39,8 @@ export const guardarCopiaDatos = (datos: BaseDatos | null) => escribir(CLAVE_DAT
 export interface Preferencias {
   persona?: Persona; // se elige sola al fichar y al cargar una jornada
   tourVisto?: boolean;
+  tema?: Tema; // claro, oscuro o según el celular (tema.ts lo lee al abrir la app)
+  letra?: TamañoLetra; // tamaño de letra de toda la app
 }
 
 const CLAVE_PREFERENCIAS = 'casita-aurora:preferencias';

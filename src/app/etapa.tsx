@@ -1,5 +1,6 @@
-// Detalle de una etapa (/etapa?id=...): etapa actual, checklist de tareas, trabajo hecho, materiales agrupados
-// con casillero de comprado, otros gastos y totales.
+// Detalle de una etapa (/etapa?id=...): totales y etapa actual arriba; abajo tres solapas para no tener que
+// bajar tanto: Materiales (grupos plegables, con casillero de comprado, otros gastos y "ya disponible"),
+// Tareas (checklist) y Fotos y trabajo.
 // Lo comprado y vinculado a un gasto cuenta lo pagado realmente; lo pendiente, el precio estimado.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -13,6 +14,7 @@ import { BotonTactil, Tactil } from '@/componentes/BotonTactil';
 import { Casilla } from '@/componentes/Casilla';
 import { Dialogo } from '@/componentes/Dialogo';
 import { FilaTarea } from '@/componentes/FilaTarea';
+import { Opciones } from '@/componentes/formulario';
 import { HileraFotos } from '@/componentes/fotos';
 import { Tarjeta } from '@/componentes/Tarjeta';
 import { aUSD, calcularLista, calcularTrabajoEtapa, totalMaterial, totalMaterialUSD, type ValorMaterial } from '@/datos/calculos';
@@ -20,7 +22,7 @@ import { useDatos } from '@/datos/DatosProvider';
 import { fechaCorta, formatoMoneda, numeroATexto } from '@/datos/formato';
 import { ordenarTareas } from '@/datos/tareas';
 import type { Etapa, Gasto, MaterialLista, Moneda, Tarea, TipoCambio } from '@/datos/tipos';
-import { colores, espacio, radios, texto } from '@/tema';
+import { colores, espacio, radios, tam, texto } from '@/tema';
 
 function detalleCantidad(m: MaterialLista): string {
   const partes: string[] = [];
@@ -65,19 +67,19 @@ function FilaMaterial({ v, tipos, onMarcar }: PropsFila) {
             {m.nombre}
           </Text>
           {detalleCantidad(m) !== '' && (
-            <Text style={[texto.secundario, { fontSize: 13 }, gasto ? { textDecorationLine: 'line-through', color: colores.textoTenue } : null]}>
+            <Text style={[texto.secundario, { fontSize: tam(13) }, gasto ? { textDecorationLine: 'line-through', color: colores.textoTenue } : null]}>
               {detalleCantidad(m)}
             </Text>
           )}
           {m.observaciones && (
-            <Text style={[texto.secundario, { fontSize: 12, color: colores.textoTenue }]} numberOfLines={2}>
+            <Text style={[texto.secundario, { fontSize: tam(12), color: colores.textoTenue }]} numberOfLines={2}>
               {m.observaciones}
             </Text>
           )}
           {gasto && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
               <Ionicons name="receipt" size={12} color={colores.acento} />
-              <Text style={{ flexShrink: 1, fontSize: 12, color: colores.acento, fontWeight: '600' }}>
+              <Text style={{ flexShrink: 1, fontSize: tam(12), color: colores.acento, fontWeight: '600' }}>
                 Pagado el {fechaCorta(gasto.fecha)}
                 {gasto.cantidad !== null ? ` · ${numeroATexto(gasto.cantidad)} ${gasto.unidad ?? ''}`.trimEnd() : ''}
               </Text>
@@ -85,12 +87,12 @@ function FilaMaterial({ v, tipos, onMarcar }: PropsFila) {
           )}
         </View>
         <View style={{ alignItems: 'flex-end' }}>
-          <Text style={[texto.monto, m.disponible ? { color: colores.textoTenue, fontWeight: '400', fontSize: 14 } : null]}>
+          <Text style={[texto.monto, m.disponible ? { color: colores.textoTenue, fontWeight: '400', fontSize: tam(14) } : null]}>
             {m.disponible && m.precio_unitario !== null ? `ref. ${montoPrincipal}` : montoPrincipal}
           </Text>
-          {equivalente && <Text style={[texto.secundario, { fontSize: 12 }]}>{equivalente}</Text>}
+          {equivalente && <Text style={[texto.secundario, { fontSize: tam(12) }]}>{equivalente}</Text>}
           {gasto && v.estimadoUSD !== null && (
-            <Text style={{ fontSize: 12, color: colores.textoTenue, textDecorationLine: 'line-through' }}>est. {formatoMoneda(v.estimadoUSD, 'USD')}</Text>
+            <Text style={{ fontSize: tam(12), color: colores.textoTenue, textDecorationLine: 'line-through' }}>est. {formatoMoneda(v.estimadoUSD, 'USD')}</Text>
           )}
         </View>
       </Tactil>
@@ -112,14 +114,14 @@ function FilaOtroGasto({ g, tipos }: { g: Gasto; tipos: TipoCambio[] }) {
         <Text style={texto.cuerpo} numberOfLines={2}>
           {g.material}
         </Text>
-        <Text style={[texto.secundario, { fontSize: 13 }]}>
+        <Text style={[texto.secundario, { fontSize: tam(13) }]}>
           {fechaCorta(g.fecha)}
           {g.cantidad !== null ? ` · ${numeroATexto(g.cantidad)} ${g.unidad ?? ''}`.trimEnd() : ''}
         </Text>
       </View>
       <View style={{ alignItems: 'flex-end' }}>
         <Text style={texto.monto}>{formatoMoneda(g.monto, g.moneda)}</Text>
-        {equivalente && <Text style={[texto.secundario, { fontSize: 12 }]}>{equivalente}</Text>}
+        {equivalente && <Text style={[texto.secundario, { fontSize: tam(12) }]}>{equivalente}</Text>}
       </View>
     </Tactil>
   );
@@ -134,24 +136,92 @@ function Encabezado({ titulo, subtitulo }: { titulo: string; subtitulo?: string 
   );
 }
 
-function Grupo({ titulo, subtitulo, valores, retraso, tipos, onMarcar }: {
+// Grupo de materiales en una tarjeta que se pliega tocando el título (muestra cuántos están comprados).
+function Grupo({
+  titulo,
+  subtitulo,
+  valores,
+  retraso,
+  tipos,
+  onMarcar,
+  inicialAbierto,
+}: {
   titulo: string | null;
   subtitulo?: string;
   valores: ValorMaterial[];
   retraso: number;
   tipos: TipoCambio[];
   onMarcar: (m: MaterialLista) => void;
+  inicialAbierto: boolean;
 }) {
+  const [abierto, setAbierto] = useState(inicialAbierto || !titulo);
+  const aComprar = valores.filter((v) => !v.material.disponible);
+  const comprados = aComprar.filter((v) => v.material.comprado).length;
+  const completo = aComprar.length > 0 && comprados === aComprar.length;
   return (
-    <View style={{ gap: espacio(2) }}>
-      {titulo && <Encabezado titulo={titulo} subtitulo={subtitulo} />}
-      <Tarjeta retraso={retraso} estilo={{ paddingVertical: espacio(1) }}>
-        {valores.map((v, j) => (
-          <View key={v.material.id} style={j > 0 ? { borderTopWidth: 1, borderColor: colores.borde } : undefined}>
+    <Tarjeta retraso={retraso} estilo={{ paddingVertical: espacio(1) }}>
+      {titulo && (
+        <Tactil onPress={() => setAbierto((a) => !a)} estilo={{ flexDirection: 'row', alignItems: 'center', gap: espacio(3), paddingVertical: espacio(3) }}>
+          <View style={{ width: 28, alignItems: 'center' }}>
+            <Ionicons
+              name={completo ? 'checkmark-circle' : abierto ? 'chevron-down' : 'chevron-forward'}
+              size={22}
+              color={completo ? colores.acento : colores.textoSecundario}
+            />
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={[texto.cuerpo, { fontWeight: '600' }]} numberOfLines={2}>
+              {titulo}
+            </Text>
+            <Text style={[texto.secundario, { fontSize: tam(13) }]}>
+              {aComprar.length > 0 ? `${comprados} de ${aComprar.length} comprados` : `${valores.length} ${valores.length === 1 ? 'material' : 'materiales'}`}
+            </Text>
+          </View>
+          {subtitulo && <Text style={texto.monto}>{subtitulo}</Text>}
+        </Tactil>
+      )}
+      {abierto &&
+        valores.map((v, j) => (
+          <View key={v.material.id} style={j > 0 || titulo ? { borderTopWidth: 1, borderColor: colores.borde } : undefined}>
             <FilaMaterial v={v} tipos={tipos} onMarcar={() => onMarcar(v.material)} />
           </View>
         ))}
-      </Tarjeta>
+    </Tarjeta>
+  );
+}
+
+const SOLAPAS = ['Materiales', 'Tareas', 'Fotos y trabajo'] as const;
+const FILTROS = ['Todos', 'Faltan comprar'] as const;
+type Solapa = (typeof SOLAPAS)[number];
+
+// Solapas tipo iOS: una barra con las tres secciones de la etapa.
+function Solapas({ valor, onCambio, contadores }: { valor: Solapa; onCambio: (s: Solapa) => void; contadores: Record<Solapa, string> }) {
+  return (
+    <View style={{ flexDirection: 'row', backgroundColor: colores.borde, borderRadius: radios.campo, padding: 3, gap: 3 }}>
+      {SOLAPAS.map((s) => {
+        const elegida = s === valor;
+        return (
+          <Tactil
+            key={s}
+            onPress={() => onCambio(s)}
+            estiloContenedor={{ flex: 1 }}
+            estilo={{
+              alignItems: 'center',
+              paddingVertical: espacio(2),
+              borderRadius: radios.campo - 3,
+              backgroundColor: elegida ? colores.tarjeta : 'transparent',
+            }}
+          >
+            <Text
+              style={{ fontSize: tam(14), fontWeight: elegida ? '700' : '500', color: elegida ? colores.texto : colores.textoSecundario }}
+              numberOfLines={1}
+            >
+              {s}
+            </Text>
+            {contadores[s] !== '' && <Text style={{ fontSize: tam(12), color: colores.textoSecundario }}>{contadores[s]}</Text>}
+          </Tactil>
+        );
+      })}
     </View>
   );
 }
@@ -163,6 +233,8 @@ export default function PantallaEtapa() {
   const [preguntando, setPreguntando] = useState<MaterialLista | null>(null);
   // Siguiente etapa a proponer cuando se terminan todas las tareas de la etapa actual.
   const [proponerSiguiente, setProponerSiguiente] = useState<Etapa | null>(null);
+  const [solapa, setSolapa] = useState<Solapa>('Materiales');
+  const [soloFaltan, setSoloFaltan] = useState(false);
 
   const resumen = datos ? calcularLista(datos).etapas.find((e) => e.etapa.id === id) : undefined;
   if (!datos || !resumen) {
@@ -211,9 +283,12 @@ export default function PantallaEtapa() {
     if (hecha && !quedanPendientes && esActual && siguiente) setProponerSiguiente(siguiente);
   }
 
-  // Grupos en el orden en que aparecen.
+  // Grupos en el orden en que aparecen (con "Faltan comprar", solo los pendientes).
   const grupos = new Map<string | null, ValorMaterial[]>();
-  for (const v of resumen.materiales) grupos.set(v.material.grupo, [...(grupos.get(v.material.grupo) ?? []), v]);
+  for (const v of resumen.materiales) {
+    if (soloFaltan && v.material.comprado) continue;
+    grupos.set(v.material.grupo, [...(grupos.get(v.material.grupo) ?? []), v]);
+  }
 
   function marcar(m: MaterialLista) {
     const comprado = !m.comprado;
@@ -222,7 +297,9 @@ export default function PantallaEtapa() {
       (d) => ({
         ...d,
         // Al desmarcar se olvida el vínculo con el gasto (el gasto queda en Gastos y pasa a "otros gastos").
-        materiales: d.materiales.map((x) => (x.id === m.id ? { ...x, comprado, gasto_id: comprado ? x.gasto_id : null } : x)),
+        materiales: d.materiales.map((x) =>
+          x.id === m.id ? { ...x, comprado, gasto_id: comprado ? x.gasto_id : null, en_lista: comprado ? false : x.en_lista } : x,
+        ),
       }),
       `${comprado ? 'Comprado' : 'Pendiente'}: ${m.nombre}`,
     ).catch((e: unknown) => avisar(e instanceof Error ? `No se guardó: ${e.message}` : 'No se guardó'));
@@ -238,159 +315,203 @@ export default function PantallaEtapa() {
         options={{
           title: `Etapa ${resumen.numero}`,
           headerRight: () => (
-            <Tactil onPress={() => router.push({ pathname: '/etapa-editar', params: { id: etapa.id } })} estilo={{ padding: espacio(2), marginRight: espacio(2) }}>
+            <Tactil
+              onPress={() => router.push({ pathname: '/etapa-editar', params: { id: etapa.id } })}
+              estilo={{ padding: espacio(2), marginRight: espacio(2) }}
+            >
               <Ionicons name="create-outline" size={22} color={colores.texto} />
             </Tactil>
           ),
         }}
       />
       <ScrollView contentContainerStyle={{ padding: espacio(4), paddingBottom: 120, gap: espacio(4) }}>
-        <View style={{ backgroundColor: colores.texto, borderRadius: radios.tarjeta, padding: espacio(5), gap: espacio(3) }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '700' }}>{etapa.nombre}</Text>
+        <View style={{ backgroundColor: colores.destacado, borderRadius: radios.tarjeta, padding: espacio(5), gap: espacio(3) }}>
+          <Text style={{ color: colores.sobreDestacado, fontSize: tam(22), fontWeight: '700' }}>{etapa.nombre}</Text>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-            <Text style={[texto.montoGrande, { color: '#FFFFFF' }]}>{formatoMoneda(resumen.subtotal, 'USD')}</Text>
-            <Text style={{ color: '#A8A8A8', fontSize: 13 }}>
+            <Text style={[texto.montoGrande, { color: colores.sobreDestacado }]}>{formatoMoneda(resumen.subtotal, 'USD')}</Text>
+            <Text style={{ color: colores.sobreDestacadoSecundario, fontSize: tam(13) }}>
               {numeroATexto(Math.round(resumen.fraccionDelTotal * 1000) / 10)}% del total
             </Text>
           </View>
           <BarraProgreso fraccion={fraccionComprada} />
-          <Text style={{ color: '#A8A8A8', fontSize: 13 }}>
+          <Text style={{ color: colores.sobreDestacadoSecundario, fontSize: tam(13) }}>
             {resumen.comprados} de {resumen.aComprar} comprados · gastado {formatoMoneda(resumen.compradoUSD, 'USD')} · pendiente{' '}
             {formatoMoneda(resumen.pendienteUSD, 'USD')}
           </Text>
           {Math.abs(resumen.subtotal - resumen.estimadoOriginal) >= 0.5 && (
-            <Text style={{ color: '#A8A8A8', fontSize: 13 }}>Estimado original de la lista: {formatoMoneda(resumen.estimadoOriginal, 'USD')}</Text>
+            <Text style={{ color: colores.sobreDestacadoSecundario, fontSize: tam(13) }}>
+              Estimado original de la lista: {formatoMoneda(resumen.estimadoOriginal, 'USD')}
+            </Text>
           )}
           {Math.abs(ahorro) >= 0.5 && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: espacio(1.5) }}>
               <Ionicons name={ahorro > 0 ? 'trending-down' : 'trending-up'} size={16} color={ahorro > 0 ? colores.acento : colores.peligro} />
-              <Text style={{ color: ahorro > 0 ? colores.acento : colores.peligro, fontSize: 14, fontWeight: '600' }}>
+              <Text style={{ color: ahorro > 0 ? colores.acento : colores.peligro, fontSize: tam(14), fontWeight: '600' }}>
                 {ahorro > 0 ? 'Ahorraste' : 'Te pasaste'} {formatoMoneda(Math.abs(ahorro), 'USD')} en lo comprado
               </Text>
             </View>
           )}
           {resumen.incompleto && (
-            <Text style={{ color: colores.advertencia, fontSize: 13 }}>* Hay montos en una moneda sin tipo de cambio cargado; no suman al total.</Text>
+            <Text style={{ color: colores.advertencia, fontSize: tam(13) }}>* Hay montos en una moneda sin tipo de cambio cargado; no suman al total.</Text>
           )}
         </View>
 
         {esActual ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: espacio(2), backgroundColor: colores.acentoSuave, borderRadius: radios.campo, padding: espacio(3) }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: espacio(2),
+              backgroundColor: colores.acentoSuave,
+              borderRadius: radios.campo,
+              padding: espacio(3),
+            }}
+          >
             <Ionicons name="hammer" size={18} color={colores.acento} />
-            <Text style={{ flex: 1, fontSize: 14, fontWeight: '600', color: colores.texto }}>Estás trabajando en esta etapa</Text>
+            <Text style={{ flex: 1, fontSize: tam(14), fontWeight: '600', color: colores.texto }}>Estás trabajando en esta etapa</Text>
           </View>
         ) : (
           <BotonTactil titulo="Marcar como etapa actual" icono="hammer-outline" variante="secundario" onPress={() => marcarActual(etapa)} />
         )}
 
-        <View style={{ gap: espacio(2) }}>
-          <Encabezado titulo="Tareas" subtitulo={tareas.length > 0 ? `${tareasHechas} de ${tareas.length}` : undefined} />
-          <Tarjeta estilo={{ paddingVertical: espacio(1) }}>
-            {tareas.map((t, j) => (
-              <View key={t.id} style={j > 0 ? { borderTopWidth: 1, borderColor: colores.borde } : undefined}>
-                <FilaTarea t={t} onMarcar={() => marcarTarea(t)} />
-              </View>
+        <Solapas
+          valor={solapa}
+          onCambio={setSolapa}
+          contadores={{
+            Materiales: resumen.aComprar > 0 ? `${resumen.comprados}/${resumen.aComprar} comprados` : '',
+            Tareas: tareas.length > 0 ? `${tareasHechas}/${tareas.length} hechas` : '',
+            'Fotos y trabajo': fotos.length > 0 ? `${fotos.length} fotos` : '',
+          }}
+        />
+
+        {solapa === 'Materiales' && (
+          <>
+            {vacia && (
+              <Tarjeta estilo={{ alignItems: 'center', paddingVertical: espacio(10), gap: espacio(3) }}>
+                <Ionicons name="cube-outline" size={44} color={colores.textoTenue} />
+                <Text style={texto.secundario}>Todavía no hay materiales en esta etapa.</Text>
+                <Text style={[texto.secundario, { fontSize: tam(13) }]}>Tocá el botón + para agregar.</Text>
+              </Tarjeta>
+            )}
+
+            {!vacia && resumen.materiales.some((v) => v.material.comprado) && (
+              <Opciones opciones={FILTROS} valor={soloFaltan ? FILTROS[1] : FILTROS[0]} onCambio={(f) => setSoloFaltan(f === FILTROS[1])} />
+            )}
+
+            {[...grupos.entries()].map(([grupo, valores], i) => (
+              <Grupo
+                key={grupo ?? '_'}
+                titulo={grupo}
+                subtitulo={
+                  grupo
+                    ? formatoMoneda(
+                        valores.reduce((s, v) => s + (v.valorUSD ?? 0), 0),
+                        'USD',
+                      )
+                    : undefined
+                }
+                valores={valores}
+                retraso={i * 40}
+                tipos={tipos}
+                onMarcar={marcar}
+                inicialAbierto={grupos.size <= 2}
+              />
             ))}
-            <Tactil
-              onPress={() => router.push({ pathname: '/tarea', params: { etapa: etapa.id } })}
-              estilo={[
-                { flexDirection: 'row', alignItems: 'center', gap: espacio(3), paddingVertical: espacio(3) },
-                tareas.length > 0 ? { borderTopWidth: 1, borderColor: colores.borde } : null,
-              ]}
-            >
-              <View style={{ width: 28, alignItems: 'center' }}>
-                <Ionicons name="add-circle-outline" size={24} color={colores.acento} />
-              </View>
-              <Text style={{ fontSize: 15, fontWeight: '600', color: colores.acento }}>Agregar tarea</Text>
-            </Tactil>
-          </Tarjeta>
-          {tareas.length > 0 && tareasHechas === tareas.length && (
-            <Text style={[texto.secundario, { fontSize: 13, paddingHorizontal: espacio(1), color: colores.acento }]}>¡Todas las tareas hechas! 🎉</Text>
-          )}
-        </View>
+            {soloFaltan && grupos.size === 0 && !vacia && <Text style={[texto.secundario, { textAlign: 'center' }]}>Ya está todo comprado 🎉</Text>}
 
-        <View style={{ gap: espacio(2) }}>
-          <Encabezado titulo="Fotos" subtitulo={fotos.length > 0 ? String(fotos.length) : undefined} />
-          <Tarjeta estilo={{ gap: espacio(3) }}>
-            {fotos.length > 0 && <HileraFotos fotos={fotos} etapaId={etapa.id} />}
-            <Tactil
-              onPress={() => router.push({ pathname: '/fotos', params: { etapa: etapa.id } })}
-              estilo={{ flexDirection: 'row', alignItems: 'center', gap: espacio(3) }}
-            >
-              <View style={{ width: 28, alignItems: 'center' }}>
-                <Ionicons name={fotos.length > 0 ? 'images-outline' : 'camera-outline'} size={22} color={colores.acento} />
-              </View>
-              <Text style={{ fontSize: 15, fontWeight: '600', color: colores.acento }}>{fotos.length > 0 ? 'Ver y agregar fotos' : 'Agregar fotos de esta etapa'}</Text>
-            </Tactil>
-          </Tarjeta>
-        </View>
-
-        {trabajo.jornadas > 0 && (
-          <Tactil onPress={() => router.push('/horas')}>
-            <Tarjeta estilo={{ flexDirection: 'row', alignItems: 'center', gap: espacio(3) }}>
-              <Ionicons name="time-outline" size={22} color={colores.acento} />
-              <View style={{ flex: 1 }}>
-                <Text style={[texto.cuerpo, { fontWeight: '600' }]}>Trabajo en esta etapa</Text>
-                <Text style={[texto.secundario, { fontSize: 13 }]}>
-                  {trabajo.jornadas} {trabajo.jornadas === 1 ? 'jornada' : 'jornadas'} · {numeroATexto(trabajo.horas)} hs
+            {resumen.otrosGastos.length > 0 && (
+              <View style={{ gap: espacio(2) }}>
+                <Encabezado titulo="Otros gastos de esta etapa" subtitulo={formatoMoneda(resumen.otrosGastosUSD, 'USD')} />
+                <Tarjeta retraso={grupos.size * 60} estilo={{ paddingVertical: espacio(1) }}>
+                  {resumen.otrosGastos.map((g, j) => (
+                    <View key={g.id} style={j > 0 ? { borderTopWidth: 1, borderColor: colores.borde } : undefined}>
+                      <FilaOtroGasto g={g} tipos={tipos} />
+                    </View>
+                  ))}
+                </Tarjeta>
+                <Text style={[texto.secundario, { fontSize: tam(12), paddingHorizontal: espacio(1) }]}>
+                  Gastos cargados en esta etapa que no están en la lista. Suman al total; tocá uno para vincularlo con un material.
                 </Text>
               </View>
-              <Text style={texto.monto}>
-                {formatoMoneda(trabajo.costo.ars, 'ARS')}
-                {trabajo.costo.incompleto ? ' *' : ''}
-              </Text>
-            </Tarjeta>
-          </Tactil>
+            )}
+
+            {disponibles.length > 0 && (
+              <Grupo titulo="Ya disponible (no suma)" valores={disponibles} retraso={0} tipos={tipos} onMarcar={marcar} inicialAbierto={false} />
+            )}
+          </>
         )}
 
-        {etapa.notas && (
-          <Tarjeta estilo={{ flexDirection: 'row', gap: espacio(3), backgroundColor: colores.acentoSuave }}>
-            <Ionicons name="bulb-outline" size={20} color={colores.acento} />
-            <Text style={[texto.cuerpo, { flex: 1, fontSize: 14, lineHeight: 20 }]}>{etapa.notas}</Text>
-          </Tarjeta>
-        )}
-
-        {vacia && (
-          <Tarjeta estilo={{ alignItems: 'center', paddingVertical: espacio(10), gap: espacio(3) }}>
-            <Ionicons name="cube-outline" size={44} color={colores.textoTenue} />
-            <Text style={texto.secundario}>Todavía no hay materiales en esta etapa.</Text>
-            <Text style={[texto.secundario, { fontSize: 13 }]}>Tocá el botón + para agregar.</Text>
-          </Tarjeta>
-        )}
-
-        {[...grupos.entries()].map(([grupo, valores], i) => (
-          <Grupo
-            key={grupo ?? '_'}
-            titulo={grupo}
-            subtitulo={grupo ? formatoMoneda(valores.reduce((s, v) => s + (v.valorUSD ?? 0), 0), 'USD') : undefined}
-            valores={valores}
-            retraso={i * 60}
-            tipos={tipos}
-            onMarcar={marcar}
-          />
-        ))}
-
-        {resumen.otrosGastos.length > 0 && (
+        {solapa === 'Tareas' && (
           <View style={{ gap: espacio(2) }}>
-            <Encabezado titulo="Otros gastos de esta etapa" subtitulo={formatoMoneda(resumen.otrosGastosUSD, 'USD')} />
-            <Tarjeta retraso={grupos.size * 60} estilo={{ paddingVertical: espacio(1) }}>
-              {resumen.otrosGastos.map((g, j) => (
-                <View key={g.id} style={j > 0 ? { borderTopWidth: 1, borderColor: colores.borde } : undefined}>
-                  <FilaOtroGasto g={g} tipos={tipos} />
+            <Tarjeta estilo={{ paddingVertical: espacio(1) }}>
+              {tareas.map((t, j) => (
+                <View key={t.id} style={j > 0 ? { borderTopWidth: 1, borderColor: colores.borde } : undefined}>
+                  <FilaTarea t={t} onMarcar={() => marcarTarea(t)} />
                 </View>
               ))}
+              <Tactil
+                onPress={() => router.push({ pathname: '/tarea', params: { etapa: etapa.id } })}
+                estilo={[
+                  { flexDirection: 'row', alignItems: 'center', gap: espacio(3), paddingVertical: espacio(3) },
+                  tareas.length > 0 ? { borderTopWidth: 1, borderColor: colores.borde } : null,
+                ]}
+              >
+                <View style={{ width: 28, alignItems: 'center' }}>
+                  <Ionicons name="add-circle-outline" size={24} color={colores.acento} />
+                </View>
+                <Text style={{ fontSize: tam(15), fontWeight: '600', color: colores.acento }}>Agregar tarea</Text>
+              </Tactil>
             </Tarjeta>
-            <Text style={[texto.secundario, { fontSize: 12, paddingHorizontal: espacio(1) }]}>
-              Gastos cargados en esta etapa que no están en la lista. Suman al total; tocá uno para vincularlo con un material.
-            </Text>
+            {tareas.length > 0 && tareasHechas === tareas.length && (
+              <Text style={[texto.secundario, { fontSize: tam(13), paddingHorizontal: espacio(1), color: colores.acento }]}>¡Todas las tareas hechas! 🎉</Text>
+            )}
           </View>
         )}
 
-        {disponibles.length > 0 && (
-          <Grupo titulo="Ya disponible (no suma)" valores={disponibles} retraso={(grupos.size + 1) * 60} tipos={tipos} onMarcar={marcar} />
+        {solapa === 'Fotos y trabajo' && (
+          <>
+            <Tarjeta estilo={{ gap: espacio(3) }}>
+              {fotos.length > 0 && <HileraFotos fotos={fotos} etapaId={etapa.id} />}
+              <Tactil
+                onPress={() => router.push({ pathname: '/fotos', params: { etapa: etapa.id } })}
+                estilo={{ flexDirection: 'row', alignItems: 'center', gap: espacio(3) }}
+              >
+                <View style={{ width: 28, alignItems: 'center' }}>
+                  <Ionicons name={fotos.length > 0 ? 'images-outline' : 'camera-outline'} size={22} color={colores.acento} />
+                </View>
+                <Text style={{ fontSize: tam(15), fontWeight: '600', color: colores.acento }}>
+                  {fotos.length > 0 ? 'Ver y agregar fotos' : 'Agregar fotos de esta etapa'}
+                </Text>
+              </Tactil>
+            </Tarjeta>
+            {trabajo.jornadas > 0 && (
+              <Tactil onPress={() => router.push('/horas')}>
+                <Tarjeta estilo={{ flexDirection: 'row', alignItems: 'center', gap: espacio(3) }}>
+                  <Ionicons name="time-outline" size={22} color={colores.acento} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[texto.cuerpo, { fontWeight: '600' }]}>Trabajo en esta etapa</Text>
+                    <Text style={[texto.secundario, { fontSize: tam(13) }]}>
+                      {trabajo.jornadas} {trabajo.jornadas === 1 ? 'jornada' : 'jornadas'} · {numeroATexto(trabajo.horas)} hs
+                    </Text>
+                  </View>
+                  <Text style={texto.monto}>
+                    {formatoMoneda(trabajo.costo.ars, 'ARS')}
+                    {trabajo.costo.incompleto ? ' *' : ''}
+                  </Text>
+                </Tarjeta>
+              </Tactil>
+            )}
+            {etapa.notas && (
+              <Tarjeta estilo={{ flexDirection: 'row', gap: espacio(3), backgroundColor: colores.acentoSuave }}>
+                <Ionicons name="bulb-outline" size={20} color={colores.acento} />
+                <Text style={[texto.cuerpo, { flex: 1, fontSize: tam(14), lineHeight: tam(20) }]}>{etapa.notas}</Text>
+              </Tarjeta>
+            )}
+          </>
         )}
       </ScrollView>
-      <BotonFlotante etiqueta="Agregar material" onPress={() => router.push({ pathname: '/material', params: { etapa: etapa.id } })} />
+      {solapa === 'Materiales' && <BotonFlotante etiqueta="Agregar material" onPress={() => router.push({ pathname: '/material', params: { etapa: etapa.id } })} />}
+      {solapa === 'Tareas' && <BotonFlotante etiqueta="Agregar tarea" onPress={() => router.push({ pathname: '/tarea', params: { etapa: etapa.id } })} />}
 
       <Dialogo
         visible={preguntando !== null}

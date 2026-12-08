@@ -14,16 +14,16 @@ import { compartirArchivo, csvMovimientos, cuerpoInforme, documentoInforme, impr
 import { fechaCorta, formatoMoneda, mesYAnio, numeroATexto } from '@/datos/formato';
 import { fraseDelDia } from '@/datos/frases';
 import { calcularResumenObra } from '@/datos/resumenObra';
-import { colores, espacio, radios, texto } from '@/tema';
+import { colores, espacio, radios, tam, texto } from '@/tema';
 
 function Dato({ etiqueta, valor, detalle }: { etiqueta: string; valor: string; detalle?: string }) {
   return (
     <View style={{ flex: 1, minWidth: 140, backgroundColor: colores.fondo, borderRadius: radios.campo, padding: espacio(3), gap: 2 }}>
-      <Text style={[texto.etiqueta, { fontSize: 11 }]}>{etiqueta}</Text>
-      <Text style={[texto.monto, { fontSize: 17 }]} numberOfLines={1} adjustsFontSizeToFit>
+      <Text style={[texto.etiqueta, { fontSize: tam(11) }]}>{etiqueta}</Text>
+      <Text style={[texto.monto, { fontSize: tam(17) }]} numberOfLines={1} adjustsFontSizeToFit>
         {valor}
       </Text>
-      {detalle && <Text style={[texto.secundario, { fontSize: 12 }]}>{detalle}</Text>}
+      {detalle && <Text style={[texto.secundario, { fontSize: tam(12) }]}>{detalle}</Text>}
     </View>
   );
 }
@@ -65,15 +65,15 @@ export default function PantallaResumenObra() {
     <ScrollView style={{ backgroundColor: colores.fondo }} contentContainerStyle={{ padding: espacio(4), paddingBottom: espacio(10), gap: espacio(4) }}>
       <Stack.Screen options={{ title: 'Resumen de obra' }} />
 
-      <View style={{ backgroundColor: colores.texto, borderRadius: radios.tarjeta, padding: espacio(5), gap: espacio(2) }}>
-        <Text style={[texto.etiqueta, { color: '#A8A8A8' }]}>Casita Aurora</Text>
-        <Text style={[texto.montoGrande, { color: '#FFFFFF' }]}>{formatoMoneda(s.gastoTotal.ars, 'ARS')}</Text>
-        <Text style={{ color: '#A8A8A8', fontSize: 13 }}>
+      <View style={{ backgroundColor: colores.destacado, borderRadius: radios.tarjeta, padding: espacio(5), gap: espacio(2) }}>
+        <Text style={[texto.etiqueta, { color: colores.sobreDestacadoSecundario }]}>Casita Aurora</Text>
+        <Text style={[texto.montoGrande, { color: colores.sobreDestacado }]}>{formatoMoneda(s.gastoTotal.ars, 'ARS')}</Text>
+        <Text style={{ color: colores.sobreDestacadoSecundario, fontSize: tam(13) }}>
           {r.inicio && r.fin
             ? `Del ${fechaLarga(r.inicio)} al ${fechaLarga(r.fin)} · ${r.diasCalendario} días de obra · ${r.diasTrabajados} días trabajados`
             : 'Todavía no hay registros.'}
         </Text>
-        <Text style={{ color: colores.acento, fontSize: 14, fontStyle: 'italic', marginTop: espacio(1) }}>“{frase}”</Text>
+        <Text style={{ color: colores.acento, fontSize: tam(14), fontStyle: 'italic', marginTop: espacio(1) }}>“{frase}”</Text>
       </View>
 
       <Seccion titulo="Exportar" icono="share-outline" retraso={40}>
@@ -81,7 +81,7 @@ export default function PantallaResumenObra() {
         <BotonTactil titulo="Guardar como PDF" icono="document-text-outline" onPress={() => imprimirInforme(cuerpoInforme(datos, r, frase))} />
         <BotonTactil titulo="Compartir informe (archivo)" icono="share-outline" variante="secundario" onPress={() => compartir('html')} />
         <BotonTactil titulo="Planilla de movimientos (Excel)" icono="grid-outline" variante="secundario" onPress={() => compartir('csv')} />
-        <Text style={[texto.secundario, { fontSize: 12 }]}>
+        <Text style={[texto.secundario, { fontSize: tam(12) }]}>
           En el iPhone, “Guardar como PDF” abre Imprimir: tocá Compartir arriba y elegí Guardar en Archivos.
         </Text>
       </Seccion>
@@ -103,14 +103,14 @@ export default function PantallaResumenObra() {
         {r.etapas.map((e) => (
           <View key={e.numero} style={{ gap: espacio(1.5) }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: espacio(3) }}>
-              <Text style={[texto.cuerpo, { flex: 1, fontSize: 15, fontWeight: e.actual ? '700' : '400' }]} numberOfLines={2}>
+              <Text style={[texto.cuerpo, { flex: 1, fontSize: tam(15), fontWeight: e.actual ? '700' : '400' }]} numberOfLines={2}>
                 {e.numero}. {e.nombre}
                 {e.actual ? ' · en curso' : ''}
               </Text>
-              <Text style={[texto.monto, { fontSize: 15 }]}>{formatoMoneda(e.proyectadoUSD, 'USD')}</Text>
+              <Text style={[texto.monto, { fontSize: tam(15) }]}>{formatoMoneda(e.proyectadoUSD, 'USD')}</Text>
             </View>
             <BarraProgreso fraccion={e.aComprar === 0 ? 0 : e.comprados / e.aComprar} alto={6} />
-            <Text style={[texto.secundario, { fontSize: 12 }]}>
+            <Text style={[texto.secundario, { fontSize: tam(12) }]}>
               {e.comprados}/{e.aComprar} materiales
               {e.tareas > 0 ? ` · ${e.tareasHechas}/${e.tareas} tareas` : ''}
               {e.trabajo.jornadas > 0 ? ` · ${numeroATexto(e.trabajo.horas)} hs de trabajo` : ''}
@@ -125,7 +125,7 @@ export default function PantallaResumenObra() {
             <View key={p.persona} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: espacio(3) }}>
               <View style={{ flex: 1 }}>
                 <Text style={[texto.cuerpo, { fontWeight: '600' }]}>{p.persona}</Text>
-                <Text style={[texto.secundario, { fontSize: 13 }]}>
+                <Text style={[texto.secundario, { fontSize: tam(13) }]}>
                   {p.dias} {p.dias === 1 ? 'día' : 'días'} · {numeroATexto(p.horas)} hs{p.porPagar ? ` · debe ${p.porPagar}` : ''}
                 </Text>
               </View>
@@ -140,8 +140,8 @@ export default function PantallaResumenObra() {
           {r.meses.map((m) => (
             <View key={m.mes} style={{ gap: espacio(1) }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={[texto.secundario, { fontSize: 13 }]}>{mesYAnio(`${m.mes}-01`)}</Text>
-                <Text style={[texto.monto, { fontSize: 14 }]}>{formatoMoneda(m.materiales + m.manoDeObra, 'ARS')}</Text>
+                <Text style={[texto.secundario, { fontSize: tam(13) }]}>{mesYAnio(`${m.mes}-01`)}</Text>
+                <Text style={[texto.monto, { fontSize: tam(14) }]}>{formatoMoneda(m.materiales + m.manoDeObra, 'ARS')}</Text>
               </View>
               <View style={{ flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: colores.fondo }}>
                 <View style={{ width: `${(m.materiales / maxMes) * 100}%`, backgroundColor: colores.acento }} />
@@ -149,7 +149,7 @@ export default function PantallaResumenObra() {
               </View>
             </View>
           ))}
-          <Text style={[texto.secundario, { fontSize: 12 }]}>Verde: materiales · negro: mano de obra.</Text>
+          <Text style={[texto.secundario, { fontSize: tam(12) }]}>Verde: materiales · negro: mano de obra.</Text>
         </Seccion>
       )}
 
@@ -161,7 +161,7 @@ export default function PantallaResumenObra() {
                 <Text style={texto.cuerpo} numberOfLines={1}>
                   {g.material}
                 </Text>
-                <Text style={[texto.secundario, { fontSize: 13 }]} numberOfLines={1}>
+                <Text style={[texto.secundario, { fontSize: tam(13) }]} numberOfLines={1}>
                   {fechaCorta(g.fecha)} · {g.categoria}
                 </Text>
               </View>

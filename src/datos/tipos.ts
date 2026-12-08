@@ -1,4 +1,5 @@
 // Estructura de datos.json (repositorio privado de GitHub).
+// v6: lista de compras (en_lista en materiales y compras_extra).
 // Los valores permitidos salen de la hoja "Config" del Excel.
 
 export const MONEDAS = ['ARS', 'USD', 'EUR', 'NOK'] as const;
@@ -63,6 +64,14 @@ export interface MaterialLista {
   disponible: boolean;
   // Gasto creado al marcarlo como comprado, para no volver a preguntar
   gasto_id: string | null;
+  // Agregado a la lista de compras (pestaña Gastos → Lista de compras)
+  en_lista: boolean;
+}
+
+// Algo para comprar que no está en la lista de materiales (ej. "Clavos"), en la lista de compras.
+export interface CompraExtra {
+  id: string;
+  texto: string;
 }
 
 // Prioridad de una tarea: dentro de cada etapa, primero las de prioridad alta.
@@ -174,7 +183,7 @@ export interface Jornal {
 export const CATEGORIA_OTROS = 'Otros';
 
 export interface BaseDatos {
-  version: 5;
+  version: 6;
   etapas: Etapa[];
   etapa_actual_id: string | null; // etapa en la que se está trabajando ahora
   materiales: MaterialLista[];
@@ -188,6 +197,7 @@ export interface BaseDatos {
   cotizacion: ConfigCotizacion;
   jornal: Jornal;
   fichajes: Fichaje[];
+  compras_extra: CompraExtra[]; // lo de la lista de compras que no es un material de la lista
 }
 
 // Formato anterior (v1), solo para migrar copias viejas.

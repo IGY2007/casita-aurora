@@ -8,7 +8,7 @@ import { Animated, Easing, Text, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { guardarPreferencias, leerPreferencias } from '@/datos/almacenamientoLocal';
-import { colores, espacio, radios, sombra, texto } from '@/tema';
+import { colores, espacio, radios, sombra, tam, texto } from '@/tema';
 
 import { BotonTactil, Tactil } from './BotonTactil';
 
@@ -49,7 +49,7 @@ const PASOS: Paso[] = [
     boton: 'Cargar jornada',
     icono: 'calendar-outline',
     titulo: '¿Te olvidaste de fichar?',
-    lineas: ['No pasa nada: tocá “Cargar jornada” y escribí cuántas horas trabajaste.', 'Si cobrás por día, elegí “Día completo” o “Medio día” y el precio se pone solo.'],
+    lineas: ['No pasa nada: tocá “Cargar jornada”.', 'Elegí “Día completo” o “Medio día” y tocá “Guardar”. El precio se pone solo.'],
   },
   {
     ruta: '/gastos',
@@ -64,7 +64,7 @@ const PASOS: Paso[] = [
     pestaña: 3,
     icono: 'checkbox-outline',
     titulo: 'Tareas: qué hay que hacer',
-    lineas: ['Arriba aparece “Lo próximo”: lo primero que hay que hacer.', 'Cuando termines una tarea, tocá el circulito para tildarla.', 'Las que dicen ALTA, en rojo, van primero.'],
+    lineas: ['Arriba aparece “Lo próximo”: lo primero que hay que hacer.', 'Las tareas están paso a paso, en el orden en que se hacen.', 'Cuando termines una, tocá el circulito para tildarla.'],
   },
   {
     ruta: '/etapas',
@@ -91,7 +91,7 @@ const PASOS: Paso[] = [
     ruta: '/',
     icono: 'checkmark-circle-outline',
     titulo: '¡Listo, ya sabés usarla!',
-    lineas: ['Para guardar hace falta internet. Si ves algo desactualizado, tocá la flechita ↻ arriba en Inicio.', '¿Te olvidaste algo? Tocá el “?” en Inicio y mirá esta guía de nuevo.'],
+    lineas: ['¿Letra chica? Tocá “Aa” arriba en Inicio y elegí letra más grande.', 'Para guardar hace falta internet. Si ves algo viejo, tocá la flechita ↻.', '¿Te olvidaste algo? Tocá el “?” en Inicio y mirá esta guía de nuevo.'],
   },
 ];
 
@@ -146,7 +146,7 @@ function CapaTour({ onTerminar }: { onTerminar: () => void }) {
   const altoBarra = 56 + 6 + margenInferior;
   const anchoPestaña = width / CANTIDAD_PESTAÑAS;
   // Botón flotante: 56 de alto, a 16 del borde; el ancho depende del texto.
-  const anchoBoton = paso.boton ? 64 + paso.boton.length * 9.5 : 0;
+  const anchoBoton = paso.boton ? 64 + paso.boton.length * tam(16) * 0.6 : 0;
 
   useEffect(() => {
     router.navigate(paso.ruta);
@@ -158,7 +158,7 @@ function CapaTour({ onTerminar }: { onTerminar: () => void }) {
     // La capa cubre toda la pantalla: tocar fuera de la tarjeta no hace nada, así no se sale de la guía sin querer.
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
       {/* Fondo oscurecido; la barra de pestañas queda más clara para que se vea cuál se marca. */}
-      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: altoBarra, backgroundColor: 'rgba(0,0,0,0.55)' }} />
+      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: altoBarra, backgroundColor: colores.veloFuerte }} />
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: altoBarra, backgroundColor: 'rgba(0,0,0,0.15)' }} />
 
       {paso.pestaña !== undefined && <Marca izquierda={anchoPestaña * paso.pestaña + anchoPestaña / 2 - 30} abajo={margenInferior - 2} ancho={60} alto={60} />}
@@ -196,11 +196,11 @@ function CapaTour({ onTerminar }: { onTerminar: () => void }) {
           <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colores.acentoSuave, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name={paso.icono} size={26} color={colores.acento} />
           </View>
-          <Text style={[texto.titulo, { flex: 1, fontSize: 22 }]}>{paso.titulo}</Text>
+          <Text style={[texto.titulo, { flex: 1, fontSize: tam(22) }]}>{paso.titulo}</Text>
         </View>
         <View style={{ gap: espacio(2) }}>
           {paso.lineas.map((linea) => (
-            <Text key={linea} style={{ fontSize: 17, lineHeight: 24, color: colores.texto }}>
+            <Text key={linea} style={{ fontSize: tam(17), lineHeight: tam(24), color: colores.texto }}>
               {linea}
             </Text>
           ))}
@@ -220,7 +220,7 @@ function CapaTour({ onTerminar }: { onTerminar: () => void }) {
             />
           </View>
         </View>
-        <Text style={[texto.secundario, { fontSize: 13, textAlign: 'center' }]}>
+        <Text style={[texto.secundario, { fontSize: tam(13), textAlign: 'center' }]}>
           Paso {indice + 1} de {PASOS.length}
         </Text>
       </Animated.View>

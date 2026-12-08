@@ -1,6 +1,6 @@
 // Layout raíz: carga los datos desde GitHub y, si todavía no hay conexión configurada, pide los datos de acceso.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import { AnimacionInicio } from '@/componentes/AnimacionInicio';
@@ -9,7 +9,20 @@ import { BotonTactil } from '@/componentes/BotonTactil';
 import { PantallaConexion } from '@/componentes/PantallaConexion';
 import { TourProvider } from '@/componentes/Tour';
 import { DatosProvider, useDatos } from '@/datos/DatosProvider';
-import { colores, espacio, texto } from '@/tema';
+import { colores, esOscuro, espacio, texto } from '@/tema';
+
+// Colores de la navegación (fondos de pantallas y encabezados) iguales al tema elegido.
+const temaNavegacion = {
+  ...(esOscuro ? DarkTheme : DefaultTheme),
+  colors: {
+    ...(esOscuro ? DarkTheme : DefaultTheme).colors,
+    primary: colores.acento,
+    background: colores.fondo,
+    card: colores.tarjeta,
+    text: colores.texto,
+    border: colores.borde,
+  },
+};
 
 function cargandoSinDatos(estado: string, hayDatos: boolean) {
   return estado === 'iniciando' || (estado === 'cargando' && !hayDatos);
@@ -34,6 +47,7 @@ function Contenido() {
   }
 
   return (
+    <ThemeProvider value={temaNavegacion}>
     <TourProvider>
       <Stack
         screenOptions={{
@@ -59,8 +73,11 @@ function Contenido() {
         <Stack.Screen name="fotos" options={{ title: 'Fotos de la obra' }} />
         <Stack.Screen name="foto" options={{ title: 'Foto de la obra' }} />
         <Stack.Screen name="invitar" options={{ presentation: 'modal', title: 'Invitar a otra persona' }} />
+        <Stack.Screen name="ajustes" options={{ presentation: 'modal', title: 'Letra y colores' }} />
+        <Stack.Screen name="lista-compras" options={{ title: 'Lista de compras' }} />
       </Stack>
     </TourProvider>
+    </ThemeProvider>
   );
 }
 

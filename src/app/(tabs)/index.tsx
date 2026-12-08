@@ -18,7 +18,7 @@ import { fraseDelDia } from '@/datos/frases';
 import { proximaTarea } from '@/datos/tareas';
 import { NOMBRES_CASA_DOLAR } from '@/datos/tipos';
 import { fechaCorta, formatoMoneda, numeroATexto } from '@/datos/formato';
-import { colores, espacio, radios, texto } from '@/tema';
+import { colores, espacio, radios, tam, texto } from '@/tema';
 
 const logo = require('../../../assets/icon.png');
 
@@ -30,10 +30,10 @@ function Dato({ etiqueta, valor, detalle, color, retraso }: { etiqueta: string; 
   return (
     <Tarjeta retraso={retraso} estilo={{ flex: 1, minWidth: 150, gap: espacio(1) }}>
       <Text style={texto.etiqueta}>{etiqueta}</Text>
-      <Text style={[texto.subtitulo, { fontSize: 19, color: color ?? colores.texto }]} numberOfLines={1} adjustsFontSizeToFit>
+      <Text style={[texto.subtitulo, { fontSize: tam(19), color: color ?? colores.texto }]} numberOfLines={1} adjustsFontSizeToFit>
         {valor}
       </Text>
-      {detalle && <Text style={[texto.secundario, { fontSize: 12 }]}>{detalle}</Text>}
+      {detalle && <Text style={[texto.secundario, { fontSize: tam(12) }]}>{detalle}</Text>}
     </Tarjeta>
   );
 }
@@ -53,10 +53,10 @@ function Acceso({ icono, titulo, detalle, destacado, onPress }: { icono: NombreI
             justifyContent: 'center',
           }}
         >
-          <Ionicons name={icono} size={24} color={destacado ? '#FFFFFF' : colores.acento} />
+          <Ionicons name={icono} size={24} color={destacado ? colores.sobreAcento : colores.acento} />
         </View>
-        <Text style={[texto.subtitulo, destacado ? { color: '#FFFFFF' } : null]}>{titulo}</Text>
-        <Text style={[texto.secundario, { fontSize: 13 }, destacado ? { color: '#FFFFFF' } : null]} numberOfLines={2}>
+        <Text style={[texto.subtitulo, destacado ? { color: colores.sobreAcento } : null]}>{titulo}</Text>
+        <Text style={[texto.secundario, { fontSize: tam(13) }, destacado ? { color: colores.sobreAcento } : null]} numberOfLines={2}>
           {detalle}
         </Text>
       </Tarjeta>
@@ -68,7 +68,7 @@ function Enlace({ icono, titulo, onPress }: { icono: NombreIcono; titulo: string
   return (
     <Tactil onPress={onPress} estilo={{ flexDirection: 'row', alignItems: 'center', gap: espacio(3), paddingVertical: espacio(3) }}>
       <Ionicons name={icono} size={20} color={colores.textoSecundario} />
-      <Text style={[texto.cuerpo, { flex: 1, fontSize: 15 }]}>{titulo}</Text>
+      <Text style={[texto.cuerpo, { flex: 1, fontSize: tam(15) }]}>{titulo}</Text>
       <Ionicons name="chevron-forward" size={18} color={colores.textoTenue} />
     </Tactil>
   );
@@ -100,6 +100,9 @@ export default function PantallaResumen() {
         izquierda={<Image source={logo} style={{ width: 48, height: 48, borderRadius: 24 }} />}
         derecha={
           <View style={{ flexDirection: 'row' }}>
+            <Tactil onPress={() => router.push('/ajustes')} estilo={{ padding: espacio(2) }}>
+              <Ionicons name="text" size={24} color={colores.texto} accessibilityLabel="Letra y colores" />
+            </Tactil>
             <Tactil onPress={verGuia} estilo={{ padding: espacio(2) }}>
               <Ionicons name="help-circle-outline" size={26} color={colores.texto} accessibilityLabel="Ver la guía de la app" />
             </Tactil>
@@ -114,7 +117,7 @@ export default function PantallaResumen() {
       {sinConexion && (
         <View style={{ flexDirection: 'row', gap: espacio(2), alignItems: 'center', backgroundColor: colores.advertenciaSuave, borderRadius: radios.campo, padding: espacio(3) }}>
           <Ionicons name="cloud-offline-outline" size={20} color={colores.advertencia} />
-          <Text style={{ flex: 1, fontSize: 14, color: colores.texto }}>Sin conexión: estás viendo la última copia guardada.</Text>
+          <Text style={{ flex: 1, fontSize: tam(14), color: colores.texto }}>Sin conexión: estás viendo la última copia guardada.</Text>
         </View>
       )}
 
@@ -148,32 +151,32 @@ export default function PantallaResumen() {
 
       <Tarjeta estilo={{ flexDirection: 'row', gap: espacio(3), backgroundColor: colores.acentoSuave }}>
         <Ionicons name="sparkles-outline" size={20} color={colores.acento} />
-        <Text style={[texto.cuerpo, { flex: 1, fontSize: 15, lineHeight: 21, fontStyle: 'italic' }]}>{fraseDelDia()}</Text>
+        <Text style={[texto.cuerpo, { flex: 1, fontSize: tam(15), lineHeight: tam(21), fontStyle: 'italic' }]}>{fraseDelDia()}</Text>
       </Tarjeta>
 
       {/* Tarjeta principal: gasto total y avance del presupuesto */}
-      <View style={{ backgroundColor: colores.texto, borderRadius: radios.tarjeta, padding: espacio(5), gap: espacio(3) }}>
-        <Text style={[texto.etiqueta, { color: '#A8A8A8' }]}>Gasto total de obra</Text>
-        <Text style={[texto.montoGrande, { color: '#FFFFFF', fontSize: 36 }]}>{montoARS(r.gastoTotal)}</Text>
-        <Text style={{ color: '#A8A8A8', fontSize: 13 }}>Materiales + changas</Text>
-        <View style={{ height: 1, backgroundColor: '#2A2A2A', marginVertical: espacio(1) }} />
+      <View style={{ backgroundColor: colores.destacado, borderRadius: radios.tarjeta, padding: espacio(5), gap: espacio(3) }}>
+        <Text style={[texto.etiqueta, { color: colores.sobreDestacadoSecundario }]}>Gasto total de obra</Text>
+        <Text style={[texto.montoGrande, { color: colores.sobreDestacado, fontSize: tam(36) }]}>{montoARS(r.gastoTotal)}</Text>
+        <Text style={{ color: colores.sobreDestacadoSecundario, fontSize: tam(13) }}>Materiales + changas</Text>
+        <View style={{ height: 1, backgroundColor: colores.lineaDestacado, marginVertical: espacio(1) }} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 15 }}>Presupuesto</Text>
-          <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '600' }}>{formatoMoneda(r.presupuestoUSD, 'USD')}</Text>
+          <Text style={{ color: colores.sobreDestacado, fontSize: tam(15) }}>Presupuesto</Text>
+          <Text style={{ color: colores.sobreDestacado, fontSize: tam(15), fontWeight: '600' }}>{formatoMoneda(r.presupuestoUSD, 'USD')}</Text>
         </View>
         {r.fraccionEjecutada !== null ? (
           <>
             <BarraProgreso fraccion={r.fraccionEjecutada} />
-            <Text style={{ color: '#A8A8A8', fontSize: 13 }}>
+            <Text style={{ color: colores.sobreDestacadoSecundario, fontSize: tam(13) }}>
               {numeroATexto(Math.round(r.fraccionEjecutada * 1000) / 10)}% ejecutado en materiales
               {presupuestoARS !== null && ` · presupuesto ≈ ${formatoMoneda(presupuestoARS, 'ARS')}`}
             </Text>
           </>
         ) : (
-          <Tactil onPress={() => router.push('/tipos-cambio')} estilo={{ flexDirection: 'row', alignItems: 'center', gap: espacio(2), backgroundColor: '#2A2A2A', borderRadius: radios.campo, padding: espacio(3) }}>
+          <Tactil onPress={() => router.push('/tipos-cambio')} estilo={{ flexDirection: 'row', alignItems: 'center', gap: espacio(2), backgroundColor: colores.lineaDestacado, borderRadius: radios.campo, padding: espacio(3) }}>
             <Ionicons name="swap-horizontal" size={18} color={colores.acento} />
-            <Text style={{ flex: 1, color: '#FFFFFF', fontSize: 14 }}>Cargá el tipo de cambio del dólar para ver el avance del presupuesto</Text>
-            <Ionicons name="chevron-forward" size={18} color="#A8A8A8" />
+            <Text style={{ flex: 1, color: colores.sobreDestacado, fontSize: tam(14) }}>Cargá el tipo de cambio del dólar para ver el avance del presupuesto</Text>
+            <Ionicons name="chevron-forward" size={18} color={colores.sobreDestacadoSecundario} />
           </Tactil>
         )}
       </View>
@@ -238,7 +241,7 @@ export default function PantallaResumen() {
             </Text>
           </View>
         ))}
-        <Text style={[texto.secundario, { fontSize: 13 }]}>
+        <Text style={[texto.secundario, { fontSize: tam(13) }]}>
           {datos.cotizacion.automatica ? `Se actualiza sola cada día · dólar ${NOMBRES_CASA_DOLAR[datos.cotizacion.dolar]}` : 'Cargados a mano'}
         </Text>
         <BotonTactil titulo="Cambiar" icono="create-outline" variante="secundario" onPress={() => router.push('/tipos-cambio')} />
@@ -247,11 +250,13 @@ export default function PantallaResumen() {
       <Tarjeta retraso={380} estilo={{ paddingVertical: espacio(1) }}>
         <Enlace icono="help-circle-outline" titulo="Ver la guía de la app" onPress={verGuia} />
         <View style={{ height: 1, backgroundColor: colores.borde }} />
+        <Enlace icono="text" titulo="Letra más grande y modo oscuro" onPress={() => router.push('/ajustes')} />
+        <View style={{ height: 1, backgroundColor: colores.borde }} />
         <Enlace icono="person-add-outline" titulo="Invitar a otra persona" onPress={() => router.push('/invitar')} />
       </Tarjeta>
 
       {hayIncompletos && (
-        <Text style={[texto.secundario, { fontSize: 12 }]}>* Hay montos en otra moneda sin tipo de cambio cargado; no se suman.</Text>
+        <Text style={[texto.secundario, { fontSize: tam(12) }]}>* Hay montos en otra moneda sin tipo de cambio cargado; no se suman.</Text>
       )}
     </ScrollView>
   );

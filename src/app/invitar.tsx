@@ -9,7 +9,7 @@ import { Campo, Formulario, Seccion } from '@/componentes/formulario';
 import { crearCodigoAcceso } from '@/datos/acceso';
 import { useDatos } from '@/datos/DatosProvider';
 import { leerDatos } from '@/datos/github';
-import { colores, espacio, radios, texto } from '@/tema';
+import { colores, espacio, radios, tam, texto } from '@/tema';
 
 const URL_APP = 'https://igy2007.github.io/casita-aurora/';
 const URL_NUEVO_TOKEN = 'https://github.com/settings/personal-access-tokens/new';
@@ -18,9 +18,9 @@ function Paso({ numero, children }: { numero: number; children: string }) {
   return (
     <View style={{ flexDirection: 'row', gap: espacio(3) }}>
       <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: colores.acentoSuave, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ fontSize: 13, fontWeight: '700', color: colores.acento }}>{numero}</Text>
+        <Text style={{ fontSize: tam(13), fontWeight: '700', color: colores.acento }}>{numero}</Text>
       </View>
-      <Text style={[texto.cuerpo, { flex: 1, fontSize: 15, lineHeight: 21 }]}>{children}</Text>
+      <Text style={[texto.cuerpo, { flex: 1, fontSize: tam(15), lineHeight: tam(21) }]}>{children}</Text>
     </View>
   );
 }
@@ -87,18 +87,18 @@ export default function PantallaInvitar() {
       </Seccion>
       <Seccion titulo="2. Pegá el token" retraso={60}>
         <Campo etiqueta="Token de esa persona" valor={token} onCambio={setToken} placeholder="github_pat_…" />
-        {error && <Text style={{ color: colores.peligro, fontSize: 14 }}>{error}</Text>}
+        {error && <Text style={{ color: colores.peligro, fontSize: tam(14) }}>{error}</Text>}
       </Seccion>
       {mensaje && (
         <Seccion titulo="3. Mandale este mensaje" retraso={0}>
           <View style={{ backgroundColor: colores.fondo, borderRadius: radios.campo, padding: espacio(3) }}>
-            <Text style={[texto.cuerpo, { fontSize: 14 }]} selectable>
+            <Text style={[texto.cuerpo, { fontSize: tam(14) }]} selectable>
               {mensaje}
             </Text>
           </View>
           <BotonTactil titulo="Compartir (WhatsApp…)" icono="share-outline" variante="acento" onPress={() => void compartir()} />
           <BotonTactil titulo="Copiar" icono="copy-outline" variante="secundario" onPress={() => void copiar()} />
-          <Text style={[texto.secundario, { fontSize: 13 }]}>El código tiene el token adentro: mandalo solo por privado. Si pierde el celular, borrás ese token en GitHub.</Text>
+          <Text style={[texto.secundario, { fontSize: tam(13) }]}>El código tiene el token adentro: mandalo solo por privado. Si pierde el celular, borrás ese token en GitHub.</Text>
         </Seccion>
       )}
     </Formulario>

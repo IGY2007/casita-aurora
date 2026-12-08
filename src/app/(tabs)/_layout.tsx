@@ -7,7 +7,7 @@ import type { ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCotizacionDiaria } from '@/componentes/useCotizacionDiaria';
-import { colores } from '@/tema';
+import { colores, tam } from '@/tema';
 
 type Icono = ComponentProps<typeof Ionicons>['name'];
 
@@ -37,7 +37,7 @@ export default function LayoutTabs() {
           paddingTop: 6,
           paddingBottom: margenInferior,
         },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        tabBarLabelStyle: { fontSize: tam(11), fontWeight: '600' },
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Inicio', tabBarIcon: icono('home', 'home-outline') }} />

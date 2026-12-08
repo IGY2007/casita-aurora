@@ -13,7 +13,7 @@ import { Tarjeta } from '@/componentes/Tarjeta';
 import { useDatos } from '@/datos/DatosProvider';
 import { mesYAnio } from '@/datos/formato';
 import type { Foto } from '@/datos/tipos';
-import { colores, espacio, texto } from '@/tema';
+import { colores, espacio, tam, texto } from '@/tema';
 
 const TODAS = 'Todas';
 const COLUMNAS = 3;
@@ -47,7 +47,7 @@ export default function PantallaFotos() {
           <Tarjeta estilo={{ alignItems: 'center', paddingVertical: espacio(10), gap: espacio(3) }}>
             <Ionicons name="images-outline" size={44} color={colores.textoTenue} />
             <Text style={texto.secundario}>{etapaFiltrada ? 'Todavía no hay fotos de esta etapa.' : 'Todavía no hay fotos de la obra.'}</Text>
-            <Text style={[texto.secundario, { fontSize: 13 }]}>Tocá el botón + para sacar o elegir fotos.</Text>
+            <Text style={[texto.secundario, { fontSize: tam(13) }]}>Tocá el botón + para sacar o elegir fotos.</Text>
           </Tarjeta>
         )}
 

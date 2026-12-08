@@ -5,6 +5,8 @@ import type { PropsWithChildren } from 'react';
 // Debe coincidir con experiments.baseUrl de app.json (ruta de GitHub Pages).
 const BASE = '/casita-aurora';
 
+const FONDO_SEGUN_TEMA = `try{var p=JSON.parse(localStorage.getItem('casita-aurora:preferencias')||'{}');var o=p.tema==='Oscuro'||(p.tema!=='Claro'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.style.background=o?'#0E1111':'#F6F5F1';if(o)document.documentElement.style.colorScheme='dark';}catch(e){}`;
+
 export default function Html({ children }: PropsWithChildren) {
   return (
     <html lang="es">
@@ -19,6 +21,8 @@ export default function Html({ children }: PropsWithChildren) {
         <link rel="apple-touch-icon" href={`${BASE}/apple-touch-icon.png`} />
         <link rel="manifest" href={`${BASE}/manifest.json`} />
         <ScrollViewStyleReset />
+        {/* Fondo según el tema elegido (ver tema.ts) antes de que cargue la app, para que no parpadee en blanco. */}
+        <script dangerouslySetInnerHTML={{ __html: FONDO_SEGUN_TEMA }} />
       </head>
       <body>{children}</body>
     </html>

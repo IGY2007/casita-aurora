@@ -11,7 +11,7 @@ import { enDescanso, msDescanso, msTrabajados } from '@/datos/calculos';
 import { useDatos } from '@/datos/DatosProvider';
 import { duracion, horaCorta, nuevoId } from '@/datos/formato';
 import { PERSONAS, type Fichaje, type Persona } from '@/datos/tipos';
-import { colores, espacio, radios, texto } from '@/tema';
+import { colores, espacio, radios, tam, texto } from '@/tema';
 
 import { useAviso } from './Aviso';
 import { BotonTactil, Tactil } from './BotonTactil';
@@ -141,29 +141,29 @@ export function TarjetaFichaje() {
         return (
           <View
             key={f.id}
-            style={{ backgroundColor: oscuro ? colores.texto : pausado ? colores.advertenciaSuave : colores.fondo, borderRadius: radios.campo, padding: espacio(4), gap: espacio(3) }}
+            style={{ backgroundColor: oscuro ? colores.destacado : pausado ? colores.advertenciaSuave : colores.fondo, borderRadius: radios.campo, padding: espacio(4), gap: espacio(3) }}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: espacio(2) }}>
                 {oscuro && <PuntoEnVivo />}
                 {pausado && <Ionicons name="cafe" size={16} color={colores.advertencia} />}
-                <Text style={{ fontSize: 16, fontWeight: '600', color: oscuro ? '#FFFFFF' : colores.texto }}>{f.persona}</Text>
+                <Text style={{ fontSize: tam(16), fontWeight: '600', color: oscuro ? colores.sobreDestacado : colores.texto }}>{f.persona}</Text>
               </View>
-              <Text style={{ fontSize: 13, color: oscuro ? '#A8A8A8' : colores.textoSecundario }}>
+              <Text style={{ fontSize: tam(13), color: oscuro ? colores.sobreDestacadoSecundario : colores.textoSecundario }}>
                 {horaCorta(f.inicio)}
                 {terminado ? ` – ${horaCorta(f.fin as string)}` : ' – ahora'}
               </Text>
             </View>
-            <Text style={{ fontSize: 34, fontWeight: '600', letterSpacing: 1, color: oscuro ? '#FFFFFF' : colores.texto, fontVariant: ['tabular-nums'] }}>
+            <Text style={{ fontSize: tam(34), fontWeight: '600', letterSpacing: 1, color: oscuro ? colores.sobreDestacado : colores.texto, fontVariant: ['tabular-nums'] }}>
               {terminado ? duracion(ms) : reloj(ms)}
             </Text>
             {pausado && descansoActual && (
-              <Text style={{ fontSize: 15, fontWeight: '600', color: colores.advertencia, fontVariant: ['tabular-nums'] }}>
+              <Text style={{ fontSize: tam(15), fontWeight: '600', color: colores.advertencia, fontVariant: ['tabular-nums'] }}>
                 En descanso · {reloj(ahora - new Date(descansoActual.inicio).getTime())}
               </Text>
             )}
             {descansoTotal >= 60000 && !pausado && (
-              <Text style={{ fontSize: 13, color: oscuro ? '#A8A8A8' : colores.textoSecundario }}>
+              <Text style={{ fontSize: tam(13), color: oscuro ? colores.sobreDestacadoSecundario : colores.textoSecundario }}>
                 Descanso: {duracion(descansoTotal)} (no cuenta)
               </Text>
             )}
@@ -212,7 +212,7 @@ export function TarjetaFichaje() {
         estilo={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: espacio(1.5), paddingVertical: espacio(1) }}
       >
         <Ionicons name="calendar-outline" size={16} color={colores.acento} />
-        <Text style={{ fontSize: 14, fontWeight: '600', color: colores.acento }}>Cargar una jornada ya hecha</Text>
+        <Text style={{ fontSize: tam(14), fontWeight: '600', color: colores.acento }}>Cargar una jornada ya hecha</Text>
       </Tactil>
 
       <Dialogo

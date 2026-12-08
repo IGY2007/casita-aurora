@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, Modal, Pressable, Text, View } from 'react-native';
 
-import { colores, espacio, radios, sombra, texto } from '@/tema';
+import { colores, espacio, radios, sombra, tam, texto } from '@/tema';
 
 import { BotonTactil } from './BotonTactil';
 
@@ -32,7 +32,7 @@ export function Dialogo({ visible, titulo, mensaje, opciones, onCerrar }: PropsD
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCerrar}>
-      <Pressable onPress={onCerrar} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'center', padding: espacio(6) }}>
+      <Pressable onPress={onCerrar} style={{ flex: 1, backgroundColor: colores.velo, justifyContent: 'center', padding: espacio(6) }}>
         {/* Pressable interno vacío: evita que un toque en la tarjeta cierre el diálogo */}
         <Pressable onPress={() => {}}>
           <Animated.View
@@ -47,7 +47,7 @@ export function Dialogo({ visible, titulo, mensaje, opciones, onCerrar }: PropsD
             }}
           >
             <View style={{ gap: espacio(2) }}>
-              <Text style={[texto.subtitulo, { fontSize: 19 }]}>{titulo}</Text>
+              <Text style={[texto.subtitulo, { fontSize: tam(19) }]}>{titulo}</Text>
               {mensaje && <Text style={texto.secundario}>{mensaje}</Text>}
             </View>
             <View style={{ gap: espacio(2) }}>

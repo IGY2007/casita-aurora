@@ -293,3 +293,10 @@ export function calcularTrabajoEtapa(datos: BaseDatos, etapaId: string): Trabajo
     costo: sumarARS(delaEtapa.filter(esChanga).map((h) => ({ monto: h.costo, moneda: h.moneda })), datos.tipos_cambio),
   };
 }
+
+// "≈ $ 70.000" para mostrar al lado de un monto en otra moneda; null si ya está en pesos o falta el tipo de cambio.
+export function textoEnPesos(monto: number, moneda: Moneda, tipos: TipoCambio[]): string | null {
+  if (moneda === 'ARS') return null;
+  const ars = aARS(monto, moneda, tipos);
+  return ars === null ? null : `≈ $ ${Math.round(ars).toLocaleString('es-AR')}`;
+}

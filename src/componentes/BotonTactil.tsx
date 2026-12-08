@@ -3,13 +3,13 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRef, type ComponentProps, type ReactNode } from 'react';
 import { ActivityIndicator, Animated, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colores, espacio, radios } from '@/tema';
+import { colores, espacio, radios, tam } from '@/tema';
 
 type Variante = 'primario' | 'acento' | 'peligro' | 'secundario';
 
 const estilosVariante: Record<Variante, { fondo: string; texto: string }> = {
-  primario: { fondo: colores.texto, texto: '#FFFFFF' },
-  acento: { fondo: colores.acento, texto: '#FFFFFF' },
+  primario: { fondo: colores.texto, texto: colores.sobreTexto },
+  acento: { fondo: colores.acento, texto: colores.sobreAcento },
   peligro: { fondo: colores.peligroSuave, texto: colores.peligro },
   secundario: { fondo: colores.fondo, texto: colores.texto },
 };
@@ -59,7 +59,7 @@ export function BotonTactil({ titulo, onPress, variante = 'primario', icono, car
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: espacio(2) }}>
         {cargando ? <ActivityIndicator color={texto} /> : icono && <Ionicons name={icono} size={20} color={texto} />}
-        <Text style={{ color: texto, fontSize: 16, fontWeight: '600' }}>{titulo}</Text>
+        <Text style={{ color: texto, fontSize: tam(16), fontWeight: '600' }}>{titulo}</Text>
       </View>
     </Tactil>
   );
