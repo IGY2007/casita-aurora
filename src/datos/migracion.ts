@@ -1,4 +1,4 @@
-// Lleva cualquier versión de datos.json (o de la copia local) al formato actual (v6).
+// Lleva cualquier versión de datos.json (o de la copia local) al formato actual (v7).
 import { nuevoId } from './formato';
 import { ordenarPorPrioridad } from './tareas';
 import type { BaseDatos, BaseDatosV1, Fichaje, HoraTrabajo, MaterialLista, Tarea } from './tipos';
@@ -49,7 +49,7 @@ export function normalizarDatos(crudo: unknown): BaseDatos {
 
   // Campos faltantes (archivo editado a mano o versión anterior) toman valores por defecto.
   return {
-    version: 6,
+    version: 7,
     etapas: v1
       ? v1.presupuesto_categorias.filter((c) => !c.es_imprevistos).map((c) => ({ id: nuevoId(), nombre: c.nombre, notas: null }))
       : (v.etapas ?? []),
@@ -67,5 +67,6 @@ export function normalizarDatos(crudo: unknown): BaseDatos {
     jornal: v.jornal ?? { monto: 50, moneda: 'USD' },
     fichajes: (v.fichajes ?? []).map(normalizarFichaje),
     compras_extra: v.compras_extra ?? [],
+    orden_compras: v.orden_compras ?? [],
   };
 }

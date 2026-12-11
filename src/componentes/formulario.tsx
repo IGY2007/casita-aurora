@@ -152,10 +152,19 @@ interface PropsSelector {
   opcional?: boolean; // agrega la opción de no elegir ninguna (textoNinguna) al principio
   textoVacio?: string;
   textoNinguna?: string;
+  destacada?: string; // opción marcada "EN CURSO" (ej. la etapa actual)
+}
+
+export function ChipEnCurso() {
+  return (
+    <View style={{ backgroundColor: colores.acento, borderRadius: radios.chip, paddingHorizontal: espacio(2), paddingVertical: 1 }}>
+      <Text style={{ fontSize: tam(11), fontWeight: '700', color: colores.sobreAcento }}>EN CURSO</Text>
+    </View>
+  );
 }
 
 // Lista larga (ej. etapas) en un solo renglón: al tocarlo se abre la lista para elegir.
-export function Selector({ etiqueta, opciones, valor, onCambio, opcional, textoVacio = 'Elegir…', textoNinguna = 'Ninguna' }: PropsSelector) {
+export function Selector({ etiqueta, opciones, valor, onCambio, opcional, textoVacio = 'Elegir…', textoNinguna = 'Ninguna', destacada }: PropsSelector) {
   const [abierto, setAbierto] = useState(false);
   const margenes = useSafeAreaInsets();
   const elegir = (v: string | null) => {
@@ -172,6 +181,7 @@ export function Selector({ etiqueta, opciones, valor, onCambio, opcional, textoV
       ]}
     >
       <Text style={[texto.cuerpo, { flex: 1 }, elegida ? { fontWeight: '600' } : null, v === null ? { color: colores.textoSecundario } : null]}>{texto_}</Text>
+      {v !== null && v === destacada && <ChipEnCurso />}
       {elegida && <Ionicons name="checkmark-circle" size={22} color={colores.acento} />}
     </Tactil>
   );
@@ -196,6 +206,7 @@ export function Selector({ etiqueta, opciones, valor, onCambio, opcional, textoV
         <Text style={[texto.cuerpo, { flex: 1 }, valor ? null : { color: colores.textoTenue }]} numberOfLines={2}>
           {valor ?? textoVacio}
         </Text>
+        {valor !== null && valor === destacada && <ChipEnCurso />}
         <Ionicons name="chevron-down" size={18} color={colores.textoSecundario} />
       </Tactil>
       <Modal visible={abierto} transparent animationType="fade" onRequestClose={() => setAbierto(false)}>

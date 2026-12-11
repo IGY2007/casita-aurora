@@ -127,15 +127,6 @@ function FilaOtroGasto({ g, tipos }: { g: Gasto; tipos: TipoCambio[] }) {
   );
 }
 
-function Encabezado({ titulo, subtitulo }: { titulo: string; subtitulo?: string }) {
-  return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: espacio(3), paddingHorizontal: espacio(1) }}>
-      <Text style={[texto.etiqueta, { flex: 1 }]}>{titulo}</Text>
-      {subtitulo && <Text style={[texto.etiqueta, { flexShrink: 0 }]}>{subtitulo}</Text>}
-    </View>
-  );
-}
-
 // Grupo de materiales en una tarjeta que se pliega tocando el título (muestra cuántos están comprados).
 function Grupo({
   titulo,
@@ -186,6 +177,39 @@ function Grupo({
             <FilaMaterial v={v} tipos={tipos} onMarcar={() => onMarcar(v.material)} />
           </View>
         ))}
+    </Tarjeta>
+  );
+}
+
+// Compras de la etapa que no son de la lista de materiales, plegadas como un grupo más (empieza cerrado).
+function GrupoOtrosGastos({ gastos, totalUSD, retraso, tipos }: { gastos: Gasto[]; totalUSD: number; retraso: number; tipos: TipoCambio[] }) {
+  const [abierto, setAbierto] = useState(false);
+  return (
+    <Tarjeta retraso={retraso} estilo={{ paddingVertical: espacio(1) }}>
+      <Tactil onPress={() => setAbierto((a) => !a)} estilo={{ flexDirection: 'row', alignItems: 'center', gap: espacio(3), paddingVertical: espacio(3) }}>
+        <View style={{ width: 28, alignItems: 'center' }}>
+          <Ionicons name={abierto ? 'chevron-down' : 'chevron-forward'} size={22} color={colores.textoSecundario} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[texto.cuerpo, { fontWeight: '600' }]} numberOfLines={2}>
+            Compras fuera de la lista
+          </Text>
+          <Text style={[texto.secundario, { fontSize: tam(13) }]}>{gastos.length === 1 ? '1 compra' : `${gastos.length} compras`}</Text>
+        </View>
+        <Text style={texto.monto}>{formatoMoneda(totalUSD, 'USD')}</Text>
+      </Tactil>
+      {abierto && (
+        <>
+          {gastos.map((g) => (
+            <View key={g.id} style={{ borderTopWidth: 1, borderColor: colores.borde }}>
+              <FilaOtroGasto g={g} tipos={tipos} />
+            </View>
+          ))}
+          <Text style={[texto.secundario, { fontSize: tam(13), paddingVertical: espacio(3), borderTopWidth: 1, borderColor: colores.borde }]}>
+            Gastos de esta etapa que no son de la lista de materiales. Suman al total; tocá uno para vincularlo con un material.
+          </Text>
+        </>
+      )}
     </Tarjeta>
   );
 }
@@ -420,19 +444,7 @@ export default function PantallaEtapa() {
             {soloFaltan && grupos.size === 0 && !vacia && <Text style={[texto.secundario, { textAlign: 'center' }]}>Ya está todo comprado 🎉</Text>}
 
             {resumen.otrosGastos.length > 0 && (
-              <View style={{ gap: espacio(2) }}>
-                <Encabezado titulo="Otros gastos de esta etapa" subtitulo={formatoMoneda(resumen.otrosGastosUSD, 'USD')} />
-                <Tarjeta retraso={grupos.size * 60} estilo={{ paddingVertical: espacio(1) }}>
-                  {resumen.otrosGastos.map((g, j) => (
-                    <View key={g.id} style={j > 0 ? { borderTopWidth: 1, borderColor: colores.borde } : undefined}>
-                      <FilaOtroGasto g={g} tipos={tipos} />
-                    </View>
-                  ))}
-                </Tarjeta>
-                <Text style={[texto.secundario, { fontSize: tam(12), paddingHorizontal: espacio(1) }]}>
-                  Gastos cargados en esta etapa que no están en la lista. Suman al total; tocá uno para vincularlo con un material.
-                </Text>
-              </View>
+              <GrupoOtrosGastos gastos={resumen.otrosGastos} totalUSD={resumen.otrosGastosUSD} retraso={grupos.size * 40} tipos={tipos} />
             )}
 
             {disponibles.length > 0 && (

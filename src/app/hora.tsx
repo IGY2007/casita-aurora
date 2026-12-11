@@ -9,12 +9,13 @@ import { Text, View } from 'react-native';
 
 import { Tactil } from '@/componentes/BotonTactil';
 import { CampoFecha } from '@/componentes/CampoFecha';
+import { Dialogo } from '@/componentes/Dialogo';
 import { Acciones, Campo, Formulario, MasOpciones, Opciones, Seccion, Selector } from '@/componentes/formulario';
 import { useGuardado } from '@/componentes/useGuardado';
 import { leerPreferencias } from '@/datos/almacenamientoLocal';
 import { msDescanso, msTrabajados, textoEnPesos } from '@/datos/calculos';
 import { useDatos } from '@/datos/DatosProvider';
-import { esFechaValida, formatoMoneda, horaCorta, hoyISO, nuevoId, numeroATexto, parsearNumero, simboloMoneda, textoONull } from '@/datos/formato';
+import { esFechaValida, fechaCorta, formatoMoneda, horaCorta, hoyISO, nuevoId, numeroATexto, parsearNumero, simboloMoneda, textoONull } from '@/datos/formato';
 import { ESTADOS_PAGO, MONEDAS, PERSONAS, TIPOS_HORA, type HoraTrabajo, type ModalidadHora, type Moneda, type Persona, type TipoHora } from '@/datos/tipos';
 import { colores, espacio, radios, tam, texto } from '@/tema';
 
@@ -107,6 +108,7 @@ export default function FormularioHora() {
         : ''),
   );
   const { guardando, error, setError, ejecutar } = useGuardado('/horas');
+  const [preguntarJulius, setPreguntarJulius] = useState<HoraTrabajo | null>(null);
 
   const esPropio = tipo === 'Propio (sin costo)';
   const porJornal = modalidad === 'Día completo' || modalidad === 'Medio día';
@@ -181,17 +183,37 @@ export default function FormularioHora() {
       pagado: esPropio || estadoPago === 'Pagado',
       observaciones: textoONull(observaciones),
     };
+    // Una jornada nueva de Papá: se pregunta si Julius trabajó lo mismo, para anotar las dos juntas.
+    if (!existente && hora.persona === 'Papá') return setPreguntarJulius(hora);
+    guardarJornadas([hora]);
+  }
+
+  function guardarJornadas(nuevas: HoraTrabajo[]) {
+    setPreguntarJulius(null);
+    const [hora] = nuevas;
+    if (!hora) return;
     void ejecutar(
       (d) => ({
         ...d,
-        horas_trabajo: existente ? d.horas_trabajo.map((h) => (h.id === hora.id ? hora : h)) : [...d.horas_trabajo, hora],
+        horas_trabajo: existente ? d.horas_trabajo.map((h) => (h.id === hora.id ? hora : h)) : [...d.horas_trabajo, ...nuevas],
         // Registrada la jornada, el fichaje ya no hace falta.
         fichajes: fichaje ? d.fichajes.filter((f) => f.id !== fichaje.id) : d.fichajes,
       }),
-      `${existente ? 'Editar' : 'Nueva'} jornada: ${hora.persona} ${hora.fecha}`,
-      existente ? 'Jornada actualizada' : 'Jornada guardada',
+      `${existente ? 'Editar' : 'Nueva'} jornada: ${nuevas.map((h) => h.persona).join(' y ')} ${hora.fecha}`,
+      existente ? 'Jornada actualizada' : nuevas.length > 1 ? 'Jornadas guardadas' : 'Jornada guardada',
     );
   }
+
+  // La misma jornada para Julius: propia, sin costo.
+  const copiaJulius = (h: HoraTrabajo): HoraTrabajo => ({
+    ...h,
+    id: nuevoId(),
+    persona: 'Julius',
+    tipo: 'Propio (sin costo)',
+    tarifa_hora: null,
+    costo: 0,
+    pagado: true,
+  });
 
   function eliminar() {
     if (!existente) return;
@@ -221,6 +243,18 @@ export default function FormularioHora() {
       <Seccion titulo="¿Quién trabajó?">
         <Opciones opciones={PERSONAS} valor={persona} onCambio={cambiarPersona} />
         <CampoFecha etiqueta="Fecha" valor={fecha} onCambio={setFecha} />
+        {etapas.length > 0 && (
+          <Selector
+            etiqueta="Etapa de obra"
+            opciones={etapas.map((e) => e.nombre)}
+            valor={etapa}
+            onCambio={setEtapa}
+            opcional
+            textoVacio="Sin etapa"
+            textoNinguna="Sin etapa"
+            destacada={etapas.find((e) => e.id === datos?.etapa_actual_id)?.nombre}
+          />
+        )}
       </Seccion>
 
       <Seccion titulo="¿Cuánto trabajó?" retraso={60}>
@@ -261,7 +295,6 @@ export default function FormularioHora() {
 
       <Seccion titulo="Detalles" retraso={120}>
         {!esPropio && <Opciones etiqueta="¿Ya se le pagó?" opciones={ESTADOS_PAGO} valor={estadoPago} onCambio={setEstadoPago} />}
-        {etapas.length > 0 && <Selector etiqueta="Etapa de obra" opciones={etapas.map((e) => e.nombre)} valor={etapa} onCambio={setEtapa} opcional textoVacio="Sin etapa" textoNinguna="Sin etapa" />}
         <Campo etiqueta="¿Qué se hizo? (opcional)" valor={tarea} onCambio={setTarea} placeholder="Ej: Nivelación y limpieza" />
         <MasOpciones titulo="Más opciones" inicialAbierto={porJornal && (Boolean(fichaje) || observaciones.trim() !== '')}>
           {porJornal && (
@@ -277,6 +310,17 @@ export default function FormularioHora() {
           <Campo etiqueta="Observaciones" valor={observaciones} onCambio={setObservaciones} placeholder="Opcional" multilinea />
         </MasOpciones>
       </Seccion>
+
+      <Dialogo
+        visible={preguntarJulius !== null}
+        titulo="¿Julius también trabajó esta jornada?"
+        mensaje={preguntarJulius ? `Se anota la misma jornada para Julius (${numeroATexto(preguntarJulius.horas)} hs, el ${fechaCorta(preguntarJulius.fecha)}), sin pago.` : undefined}
+        onCerrar={() => setPreguntarJulius(null)}
+        opciones={[
+          { texto: 'Sí, anotar las dos', variante: 'primario', onPress: () => preguntarJulius && guardarJornadas([preguntarJulius, copiaJulius(preguntarJulius)]) },
+          { texto: 'No, solo la de Papá', variante: 'secundario', onPress: () => preguntarJulius && guardarJornadas([preguntarJulius]) },
+        ]}
+      />
     </Formulario>
   );
 }

@@ -57,7 +57,7 @@ export default function FormularioTarea() {
       </Seccion>
       {etapas.length > 0 && (
         <Seccion retraso={60}>
-          <Selector etiqueta="Etapa (opcional)" opciones={etapas.map((e) => e.nombre)} valor={etapa} onCambio={setEtapa} opcional textoVacio="General (sin etapa)" />
+          <Selector etiqueta="Etapa (opcional)" opciones={etapas.map((e) => e.nombre)} valor={etapa} onCambio={setEtapa} opcional textoVacio="General (sin etapa)" destacada={etapas.find((e) => e.id === datos?.etapa_actual_id)?.nombre} />
         </Seccion>
       )}
     </Formulario>

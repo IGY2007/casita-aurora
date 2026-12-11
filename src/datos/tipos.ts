@@ -1,5 +1,5 @@
 // Estructura de datos.json (repositorio privado de GitHub).
-// v6: lista de compras (en_lista en materiales y compras_extra).
+// v6: lista de compras (en_lista en materiales y compras_extra). v7: orden de la lista de compras.
 // Los valores permitidos salen de la hoja "Config" del Excel.
 
 export const MONEDAS = ['ARS', 'USD', 'EUR', 'NOK'] as const;
@@ -183,7 +183,7 @@ export interface Jornal {
 export const CATEGORIA_OTROS = 'Otros';
 
 export interface BaseDatos {
-  version: 6;
+  version: 7;
   etapas: Etapa[];
   etapa_actual_id: string | null; // etapa en la que se está trabajando ahora
   materiales: MaterialLista[];
@@ -198,6 +198,7 @@ export interface BaseDatos {
   jornal: Jornal;
   fichajes: Fichaje[];
   compras_extra: CompraExtra[]; // lo de la lista de compras que no es un material de la lista
+  orden_compras: string[]; // ids (materiales y compras_extra) en el orden elegido en la lista de compras
 }
 
 // Formato anterior (v1), solo para migrar copias viejas.

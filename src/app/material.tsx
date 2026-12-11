@@ -112,6 +112,7 @@ export default function FormularioMaterial() {
         <Campo etiqueta="Nombre" valor={nombre} onCambio={setNombre} placeholder="Ej: Hormigón elaborado H21" />
         <Selector
           etiqueta="Etapa"
+          destacada={nombreEtapa(datos?.etapa_actual_id ?? '') ?? undefined}
           opciones={etapas.map((e) => e.nombre)}
           valor={nombreEtapa(etapaId)}
           onCambio={(n) => setEtapaId(etapas.find((e) => e.nombre === n)?.id ?? etapaId)}

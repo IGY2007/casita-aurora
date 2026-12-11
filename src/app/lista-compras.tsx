@@ -1,22 +1,24 @@
 // Lista de compras (desde Gastos): lo que hay que comprar, compartible por WhatsApp. Abajo recomienda los
 // materiales pendientes de la etapa elegida (por defecto la actual) para agregarlos con un toque.
 // Los materiales se marcan con `en_lista`; lo que no está en la lista de materiales va en `compras_extra`.
+// Tocar un producto lo edita; mantenerlo apretado y arrastrarlo lo cambia de lugar (`orden_compras`).
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { useAviso } from '@/componentes/Aviso';
 import { BotonTactil, Tactil } from '@/componentes/BotonTactil';
 import { Casilla } from '@/componentes/Casilla';
 import { Dialogo } from '@/componentes/Dialogo';
-import { Selector } from '@/componentes/formulario';
+import { Campo, Selector } from '@/componentes/formulario';
+import { ListaOrdenable } from '@/componentes/ListaOrdenable';
 import { Tarjeta } from '@/componentes/Tarjeta';
 import { aUSD, totalMaterial } from '@/datos/calculos';
 import { useDatos } from '@/datos/DatosProvider';
-import { formatoMoneda, nuevoId, numeroATexto } from '@/datos/formato';
+import { formatoMoneda, nuevoId, numeroATexto, parsearNumero, textoONull } from '@/datos/formato';
 import type { BaseDatos, CompraExtra, MaterialLista } from '@/datos/tipos';
-import { colores, espacio, radios, tam, texto } from '@/tema';
+import { colores, espacio, radios, sombra, tam, texto } from '@/tema';
 
 const cantidadTexto = (m: MaterialLista) => (m.cantidad !== null ? `${numeroATexto(m.cantidad)} ${m.unidad ?? ''}`.trim() : null);
 
@@ -32,11 +34,78 @@ function Titulo({ children, derecha }: { children: string; derecha?: string }) {
   );
 }
 
+type Item = MaterialLista | CompraExtra;
+const esMaterial = (x: Item): x is MaterialLista => 'etapa_id' in x;
+const nombreItem = (x: Item) => (esMaterial(x) ? x.nombre : x.texto);
+
+// Editar un producto de la lista: nombre y (si es un material) cantidad; el resto, en el formulario del material.
+function EditarProducto({ item, onCerrar, onGuardar }: { item: Item | null; onCerrar: () => void; onGuardar: (nombre: string, cantidad: number | null, unidad: string | null) => void }) {
+  const [nombre, setNombre] = useState('');
+  const [cantidad, setCantidad] = useState('');
+  const [unidad, setUnidad] = useState('');
+  const [abierto, setAbierto] = useState<string | null>(null);
+  // Al abrir con otro producto se cargan sus datos.
+  if (item && abierto !== item.id) {
+    setAbierto(item.id);
+    setNombre(nombreItem(item));
+    setCantidad(esMaterial(item) ? numeroATexto(item.cantidad) : '');
+    setUnidad(esMaterial(item) ? (item.unidad ?? '') : '');
+  }
+  const material = item && esMaterial(item) ? item : null;
+  const cerrar = () => {
+    setAbierto(null);
+    onCerrar();
+  };
+  return (
+    <Modal visible={item !== null} transparent animationType="fade" onRequestClose={cerrar}>
+      <Pressable onPress={cerrar} style={{ flex: 1, backgroundColor: colores.velo, justifyContent: 'center', padding: espacio(6) }}>
+        <Pressable onPress={() => {}}>
+          <View style={{ backgroundColor: colores.tarjeta, borderRadius: radios.tarjeta + 4, padding: espacio(5), gap: espacio(4), ...sombra }}>
+            <Text style={[texto.subtitulo, { fontSize: tam(19) }]}>Editar producto</Text>
+            <Campo etiqueta="Nombre" valor={nombre} onCambio={setNombre} />
+            {material && (
+              <View style={{ flexDirection: 'row', gap: espacio(3) }}>
+                <View style={{ flex: 1 }}>
+                  <Campo etiqueta="Cantidad" valor={cantidad} onCambio={setCantidad} teclado="decimal-pad" placeholder="Opcional" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Campo etiqueta="Unidad" valor={unidad} onCambio={setUnidad} placeholder="Ej: bolsa" />
+                </View>
+              </View>
+            )}
+            <BotonTactil
+              titulo="Guardar"
+              icono="checkmark"
+              deshabilitado={!nombre.trim()}
+              onPress={() => {
+                onGuardar(nombre.trim(), parsearNumero(cantidad), textoONull(unidad));
+                setAbierto(null);
+              }}
+            />
+            {material && (
+              <Tactil
+                onPress={() => {
+                  cerrar();
+                  router.push({ pathname: '/material', params: { id: material.id } });
+                }}
+                estilo={{ alignItems: 'center', paddingVertical: espacio(1) }}
+              >
+                <Text style={{ fontSize: tam(15), fontWeight: '600', color: colores.acento }}>Cambiar precio, etapa y más</Text>
+              </Tactil>
+            )}
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
 export default function PantallaListaCompras() {
   const { datos, guardar } = useDatos();
   const avisar = useAviso();
   const [nuevo, setNuevo] = useState('');
-  const [comprando, setComprando] = useState<MaterialLista | CompraExtra | null>(null);
+  const [comprando, setComprando] = useState<Item | null>(null);
+  const [editando, setEditando] = useState<Item | null>(null);
   // Se recomienda la etapa actual o, si ahí no falta nada, la siguiente que tenga cosas por comprar.
   const desdeActual = datos ? datos.etapas.slice(Math.max(0, datos.etapas.findIndex((e) => e.id === datos.etapa_actual_id))) : [];
   const etapaInicial = desdeActual.find((e) => datos?.materiales.some((m) => m.etapa_id === e.id && pendiente(m) && !m.en_lista)) ?? desdeActual[0];
@@ -49,6 +118,12 @@ export default function PantallaListaCompras() {
   const enLista = datos.materiales.filter((m) => m.en_lista && pendiente(m)).sort((a, b) => (posEtapa.get(a.etapa_id) ?? 0) - (posEtapa.get(b.etapa_id) ?? 0));
   const extras = datos.compras_extra;
   const cantidadItems = enLista.length + extras.length;
+  // Orden elegido a mano (lo que no está en orden_compras, al final en su orden de siempre).
+  const posicion = new Map(datos.orden_compras.map((id, i) => [id, i]));
+  const items: Item[] = [...enLista, ...extras]
+    .map((x, i) => ({ x, i }))
+    .sort((a, b) => (posicion.get(a.x.id) ?? 1e6 + a.i) - (posicion.get(b.x.id) ?? 1e6 + b.i))
+    .map(({ x }) => x);
   const sugeridos = datos.materiales.filter((m) => m.etapa_id === etapaId && pendiente(m) && !m.en_lista);
   const etapaElegida = datos.etapas.find((e) => e.id === etapaId);
   const esActual = etapaId === datos.etapa_actual_id;
@@ -83,7 +158,18 @@ export default function PantallaListaCompras() {
     cambiar((d) => ({ ...d, compras_extra: d.compras_extra.filter((x) => x.id !== item.id) }), `Lista de compras: quitar ${item.texto}`);
   }
 
-  const esMaterial = (x: MaterialLista | CompraExtra): x is MaterialLista => 'etapa_id' in x;
+  function ordenar(ids: string[]) {
+    cambiar((d) => ({ ...d, orden_compras: ids }), 'Lista de compras: cambiar el orden');
+  }
+
+  function editar(item: Item, nombre: string, cantidad: number | null, unidad: string | null) {
+    setEditando(null);
+    if (esMaterial(item)) {
+      cambiar((d) => ({ ...d, materiales: d.materiales.map((m) => (m.id === item.id ? { ...m, nombre, cantidad, unidad } : m)) }), `Editar material: ${nombre}`, 'Guardado');
+    } else {
+      cambiar((d) => ({ ...d, compras_extra: d.compras_extra.map((x) => (x.id === item.id ? { ...x, texto: nombre } : x)) }), `Lista de compras: ${nombre}`, 'Guardado');
+    }
+  }
 
   // "Ya lo compré": se carga lo que se pagó (el gasto lo saca de la lista) o solo se tacha.
   function comprado(cargarGasto: boolean) {
@@ -100,10 +186,7 @@ export default function PantallaListaCompras() {
   }
 
   async function compartir() {
-    const lineas = [
-      ...enLista.map((m) => `• ${m.nombre}${cantidadTexto(m) ? ` (${cantidadTexto(m)})` : ''}`),
-      ...extras.map((x) => `• ${x.texto}`),
-    ];
+    const lineas = items.map((x) => (esMaterial(x) ? `• ${x.nombre}${cantidadTexto(x) ? ` (${cantidadTexto(x)})` : ''}` : `• ${x.texto}`));
     const mensaje = `🛒 Lista de compras – Casita Aurora\n\n${lineas.join('\n')}`;
     try {
       if (typeof navigator.share === 'function') await navigator.share({ text: mensaje });
@@ -140,25 +223,34 @@ export default function PantallaListaCompras() {
                 <Text style={[texto.secundario, { textAlign: 'center' }]}>La lista está vacía.{'\n'}Agregá cosas de las sugerencias de abajo.</Text>
               </View>
             )}
-            {[...enLista, ...extras].map((item, i) => {
-              const m = esMaterial(item) ? item : null;
-              return (
-                <View key={item.id} style={[{ flexDirection: 'row', alignItems: 'center', gap: espacio(3), paddingVertical: espacio(3) }, filaBorde(i)]}>
-                  <Casilla marcada={false} onPress={() => setComprando(item)} etiqueta={`Ya lo compré: ${m ? m.nombre : (item as CompraExtra).texto}`} />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={texto.cuerpo}>{m ? m.nombre : (item as CompraExtra).texto}</Text>
-                    {m && (
-                      <Text style={[texto.secundario, { fontSize: tam(13) }]} numberOfLines={1}>
-                        {[cantidadTexto(m), m.precio_unitario !== null ? `≈ ${formatoMoneda(totalMaterial(m), m.moneda)}` : null, nombreEtapa(m.etapa_id)].filter(Boolean).join(' · ')}
-                      </Text>
+            <ListaOrdenable
+              items={items}
+              clave={(x) => x.id}
+              onOrdenar={ordenar}
+              render={(item, i, arrastrando) => {
+                const m = esMaterial(item) ? item : null;
+                return (
+                  <View style={[{ flexDirection: 'row', alignItems: 'center', gap: espacio(3), paddingVertical: espacio(3) }, arrastrando ? { paddingHorizontal: espacio(2) } : filaBorde(i)]}>
+                    <Casilla marcada={false} onPress={() => setComprando(item)} etiqueta={`Ya lo compré: ${nombreItem(item)}`} />
+                    <Tactil onPress={() => setEditando(item)} estiloContenedor={{ flex: 1, minWidth: 0 }}>
+                      <Text style={texto.cuerpo}>{nombreItem(item)}</Text>
+                      {m && (
+                        <Text style={[texto.secundario, { fontSize: tam(13) }]} numberOfLines={1}>
+                          {[cantidadTexto(m), m.precio_unitario !== null ? `≈ ${formatoMoneda(totalMaterial(m), m.moneda)}` : null, nombreEtapa(m.etapa_id)].filter(Boolean).join(' · ')}
+                        </Text>
+                      )}
+                    </Tactil>
+                    {arrastrando ? (
+                      <Ionicons name="reorder-three" size={26} color={colores.textoSecundario} style={{ padding: espacio(1) }} />
+                    ) : (
+                      <Tactil onPress={() => (m ? quitarMaterial(m) : quitarExtra(item as CompraExtra))} estilo={{ padding: espacio(2) }}>
+                        <Ionicons name="close" size={22} color={colores.textoTenue} accessibilityLabel="Sacar de la lista" />
+                      </Tactil>
                     )}
                   </View>
-                  <Tactil onPress={() => (m ? quitarMaterial(m) : quitarExtra(item as CompraExtra))} estilo={{ padding: espacio(2) }}>
-                    <Ionicons name="close" size={22} color={colores.textoTenue} accessibilityLabel="Sacar de la lista" />
-                  </Tactil>
-                </View>
-              );
-            })}
+                );
+              }}
+            />
             <View style={[{ flexDirection: 'row', alignItems: 'center', gap: espacio(2), paddingVertical: espacio(2) }, filaBorde(cantidadItems)]}>
               <TextInput
                 value={nuevo}
@@ -174,6 +266,9 @@ export default function PantallaListaCompras() {
               </Tactil>
             </View>
           </Tarjeta>
+          {cantidadItems > 1 && (
+            <Text style={[texto.secundario, { fontSize: tam(13), paddingHorizontal: espacio(1) }]}>Tocá un producto para editarlo. Mantenelo apretado y arrastralo para cambiarlo de lugar.</Text>
+          )}
           {estimadoUSD > 0 && (
             <Text style={[texto.secundario, { fontSize: tam(13), paddingHorizontal: espacio(1) }]}>Estimado de los materiales: ≈ {formatoMoneda(estimadoUSD, 'USD')}</Text>
           )}
@@ -215,6 +310,8 @@ export default function PantallaListaCompras() {
           </Tarjeta>
         </View>
       </ScrollView>
+
+      <EditarProducto item={editando} onCerrar={() => setEditando(null)} onGuardar={(n, c, u) => editando && editar(editando, n, c, u)} />
 
       <Dialogo
         visible={comprando !== null}

@@ -154,7 +154,7 @@ export default function FormularioGasto() {
         <Campo etiqueta="Material" valor={material} onCambio={setMaterial} placeholder="Ej: Hormigón H21" />
         <Campo etiqueta="¿Cuánto pagaste?" valor={monto} onCambio={setMonto} teclado="decimal-pad" placeholder="0" prefijo={simboloMoneda(moneda)} />
         <Opciones etiqueta="Moneda" opciones={MONEDAS} valor={moneda} onCambio={setMoneda} />
-        <Selector etiqueta="Etapa" opciones={categorias} valor={categoria} onCambio={setCategoria} textoVacio="Elegí la etapa" />
+        <Selector etiqueta="Etapa" opciones={categorias} valor={categoria} onCambio={setCategoria} textoVacio="Elegí la etapa" destacada={etapaActual?.nombre} />
         <CampoFecha etiqueta="Fecha" valor={fecha} onCambio={setFecha} />
         <MasOpciones inicialAbierto={conDetalles}>
           {vinculables.length > 0 && (

@@ -1,8 +1,8 @@
 // Fotos del avance de la obra: se achican en el celular (JPEG de 1600 px como máximo, unos 300 KB) y se suben
 // como archivos al repositorio privado; datos.json solo guarda la ruta, la fecha, la etapa y la descripción.
-import { hoyISO, nuevoId } from './formato';
+import { hoyISO, mesYAnio, nuevoId } from './formato';
 import { borrarArchivo, descargarArchivo, subirArchivo, type ConfigGitHub } from './github';
-import type { Foto } from './tipos';
+import type { BaseDatos, Foto } from './tipos';
 
 const LADO_MAXIMO = 1600;
 const CALIDAD = 0.82;
@@ -59,4 +59,30 @@ export async function subirFoto(config: ConfigGitHub, archivo: File, etapaId: st
 export async function borrarFoto(config: ConfigGitHub, foto: Foto): Promise<void> {
   await borrarArchivo(config, foto.archivo, `Eliminar foto ${foto.fecha}`);
   cache.delete(foto.archivo);
+}
+
+// Cómo se agrupa la galería: por etapa (la actual primero, después el orden de la obra, "Sin etapa" al final)
+// o por mes. La misma lista ordenada la usa el visor para pasar de una foto a la siguiente.
+export type VistaGaleria = 'etapa' | 'fecha';
+
+export interface GrupoFotos {
+  clave: string;
+  titulo: string;
+  enCurso: boolean;
+  fotos: Foto[];
+}
+
+export function gruposGaleria(datos: BaseDatos, vista: VistaGaleria, etapaId?: string | null): GrupoFotos[] {
+  const fotos = datos.fotos.filter((f) => !etapaId || f.etapa_id === etapaId).sort((a, b) => b.fecha.localeCompare(a.fecha));
+  if (vista === 'fecha') {
+    const meses = new Map<string, Foto[]>();
+    for (const f of fotos) meses.set(f.fecha.slice(0, 7), [...(meses.get(f.fecha.slice(0, 7)) ?? []), f]);
+    return [...meses.entries()].map(([mes, lista]) => ({ clave: mes, titulo: mesYAnio(`${mes}-01`), enCurso: false, fotos: lista }));
+  }
+  const actual = datos.etapas.find((e) => e.id === datos.etapa_actual_id);
+  const etapas = actual ? [actual, ...datos.etapas.filter((e) => e !== actual)] : datos.etapas;
+  const grupos: GrupoFotos[] = etapas.map((e) => ({ clave: e.id, titulo: e.nombre, enCurso: e === actual, fotos: fotos.filter((f) => f.etapa_id === e.id) }));
+  const sinEtapa = fotos.filter((f) => !datos.etapas.some((e) => e.id === f.etapa_id));
+  grupos.push({ clave: 'sin-etapa', titulo: 'Sin etapa', enCurso: false, fotos: sinEtapa });
+  return grupos.filter((g) => g.fotos.length > 0);
 }

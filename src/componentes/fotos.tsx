@@ -31,16 +31,17 @@ export function useUrlFoto(ruta: string): string | null | 'error' {
   return url;
 }
 
-export function ImagenFoto({ ruta, ancho = '100%', alto, redondeo = radios.campo, contener }: {
+export function ImagenFoto({ ruta, ancho = '100%', alto, redondeo = radios.campo, contener, fondo = colores.borde }: {
   ruta: string;
   ancho?: DimensionValue;
   alto: DimensionValue;
   redondeo?: number;
   contener?: boolean; // mostrar la foto entera (sin recortar)
+  fondo?: string;
 }) {
   const url = useUrlFoto(ruta);
   return (
-    <View style={{ width: ancho, height: alto, borderRadius: redondeo, overflow: 'hidden', backgroundColor: colores.borde, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: ancho, height: alto, borderRadius: redondeo, overflow: 'hidden', backgroundColor: fondo, alignItems: 'center', justifyContent: 'center' }}>
       {url === null && <ActivityIndicator color={colores.textoSecundario} />}
       {url === 'error' && <Ionicons name="image-outline" size={24} color={colores.textoTenue} />}
       {url !== null && url !== 'error' && <Image source={{ uri: url }} style={{ width: '100%', height: '100%' }} resizeMode={contener ? 'contain' : 'cover'} />}
